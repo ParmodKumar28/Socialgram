@@ -119,7 +119,9 @@ export function ReelCard({
     }
   }, [showComments, fetchComments]);
 
+  const isMutedRef = useRef(isMuted);
   useEffect(() => {
+    isMutedRef.current = isMuted;
     if (videoRef.current) {
       videoRef.current.muted = isMuted;
     }
@@ -130,28 +132,40 @@ export function ReelCard({
     if (!video) return;
 
     video.playsInline = true;
-    video.muted = isMuted;
+    let isMounted = true;
 
     if (isActive) {
       video.currentTime = 0;
+      video.muted = isMutedRef.current;
       const playPromise = video.play();
       if (playPromise !== undefined) {
         playPromise
-          .then(() => setIsPlaying(true))
+          .then(() => {
+            if (isMounted) setIsPlaying(true);
+          })
           .catch((err) => {
-            console.warn("Autoplay was prevented, attempting muted playback:", err);
+            if (err.name === "AbortError") return;
+            // If browser blocked unmuted autoplay, smoothly retry muted
             video.muted = true;
             video
               .play()
-              .then(() => setIsPlaying(true))
-              .catch(() => setIsPlaying(false));
+              .then(() => {
+                if (isMounted) setIsPlaying(true);
+              })
+              .catch(() => {
+                if (isMounted) setIsPlaying(false);
+              });
           });
       }
     } else {
       video.pause();
-      setIsPlaying(false);
+      if (isMounted) setIsPlaying(false);
     }
-  }, [isActive, isMuted]);
+
+    return () => {
+      isMounted = false;
+    };
+  }, [isActive]);
 
   const handleTimeUpdate = () => {
     const video = videoRef.current;
@@ -166,7 +180,8 @@ export function ReelCard({
     if (video.paused) {
       const p = video.play();
       if (p !== undefined) {
-        p.then(() => setIsPlaying(true)).catch(() => {
+        p.then(() => setIsPlaying(true)).catch((err) => {
+          if (err.name === "AbortError") return;
           video.muted = true;
           video
             .play()
@@ -182,33 +197,26 @@ export function ReelCard({
 
   const lastTapRef = useRef(0);
 
-  const handleVideoClick = () => {
+  const handleVideoClick = (e) => {
+    e?.stopPropagation?.();
     const now = Date.now();
-    const DOUBLE_TAP_DELAY = 350;
+    const DOUBLE_TAP_DELAY = 280;
+
     if (now - lastTapRef.current < DOUBLE_TAP_DELAY) {
       if (clickTimeoutRef.current) {
         clearTimeout(clickTimeoutRef.current);
         clickTimeoutRef.current = null;
       }
-      handleDoubleTap();
       lastTapRef.current = 0;
+      handleDoubleTap();
     } else {
       lastTapRef.current = now;
       if (clickTimeoutRef.current) clearTimeout(clickTimeoutRef.current);
       clickTimeoutRef.current = setTimeout(() => {
         clickTimeoutRef.current = null;
         handleTogglePlay();
-      }, 280);
+      }, DOUBLE_TAP_DELAY);
     }
-  };
-
-  const handleDoubleClick = (e) => {
-    if (e?.stopPropagation) e.stopPropagation();
-    if (clickTimeoutRef.current) {
-      clearTimeout(clickTimeoutRef.current);
-      clickTimeoutRef.current = null;
-    }
-    handleDoubleTap();
   };
 
   const handleLikeToggle = async () => {
@@ -334,36 +342,134 @@ export function ReelCard({
   };
 
   return (
-    <div className="relative flex items-end md:items-center justify-center space-x-0 md:space-x-4 h-full w-full max-w-[480px]">
+    <div className="relative flex items-center justify-center h-full w-full">
+      {/* Centered Reel Unit: Video is dead-center on screen */}
+      <div className="relative flex items-end justify-center w-full h-full md:w-auto md:h-auto">
+        {/* Desktop Left Side Author & Details Column (Anchored to Left of Video with Bottom Margin) */}
+        <div className="hidden md:flex flex-col justify-end w-[255px] lg:w-[285px] absolute right-[calc(100%+16px)] bottom-4 z-20">
+        <div className="bg-white/95 backdrop-blur-md rounded-2xl p-4 border border-gray-200/90 shadow-sm flex flex-col space-y-3">
+          {/* Author info header */}
+          <div className="flex items-center justify-between space-x-2">
+            <div className="flex items-center space-x-2.5 min-w-0">
+              {authorHasStories ? (
+                <div
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenStory(authorStoryGroup);
+                  }}
+                  className="w-11 h-11 rounded-full p-[2px] ig-story-ring flex-shrink-0 cursor-pointer hover:scale-105 transition-transform"
+                  title={`View ${username}'s story`}
+                >
+                  <Avatar
+                    src={reel.user?.profilePic}
+                    alt={username}
+                    gender={reel.user?.gender}
+                    username={username}
+                    className="w-full h-full rounded-full object-cover border-2 border-white bg-white"
+                  />
+                </div>
+              ) : (
+                <Link
+                  to={`/profile/${reel.user?._id || ""}`}
+                  className="w-10 h-10 rounded-full flex-shrink-0 overflow-hidden hover:opacity-90"
+                >
+                  <Avatar
+                    src={reel.user?.profilePic}
+                    alt={username}
+                    gender={reel.user?.gender}
+                    username={username}
+                    className="w-full h-full rounded-full object-cover"
+                  />
+                </Link>
+              )}
+
+              <div className="flex flex-col min-w-0">
+                <Link
+                  to={`/profile/${reel.user?._id || ""}`}
+                  className="font-bold text-sm text-gray-900 hover:underline truncate"
+                >
+                  {username}
+                </Link>
+                {reel.user?.name && (
+                  <span className="text-[11px] text-gray-400 truncate">
+                    {reel.user.name}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {!isAuthor && (
+              <button
+                type="button"
+                onClick={handleFollowToggle}
+                className={`text-xs font-semibold px-3 py-1 rounded-lg transition cursor-pointer active:scale-95 flex-shrink-0 ${
+                  isFollowed
+                    ? "bg-gray-100 hover:bg-gray-200 text-gray-800"
+                    : "bg-[#0095F6] hover:bg-[#1877F2] text-white"
+                }`}
+              >
+                {isFollowed ? "Following" : "Follow"}
+              </button>
+            )}
+          </div>
+
+          {/* Caption */}
+          {reel.caption && (
+            <div className="pt-1">
+              <p
+                className={`text-xs text-gray-800 leading-relaxed whitespace-pre-wrap ${
+                  !isExpandedCaption && "line-clamp-3"
+                }`}
+              >
+                {reel.caption}
+              </p>
+              {reel.caption.length > 90 && (
+                <button
+                  type="button"
+                  onClick={() => setIsExpandedCaption((prev) => !prev)}
+                  className="text-[11px] font-semibold text-gray-500 hover:text-black mt-1 cursor-pointer"
+                >
+                  {isExpandedCaption ? "Show less" : "...more"}
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Audio info */}
+          <div className="flex items-center space-x-2 text-gray-500 text-xs pt-1 border-t border-gray-100">
+            <IoMusicalNotes className="text-sm text-gray-600 flex-shrink-0" />
+            <span className="truncate">
+              {username} • Original audio
+            </span>
+          </div>
+        </div>
+      </div>
+
       {/* Reel Video Container */}
       <div
         ref={cardRef}
-        className="relative w-full h-[100dvh] max-h-[100dvh] md:h-[820px] md:max-h-[820px] bg-black md:rounded-2xl overflow-hidden select-none flex items-center justify-center border border-transparent dark:border-neutral-900 shadow-2xl"
+        className="relative w-full h-[100dvh] md:w-[485px] lg:w-[510px] md:h-[95vh] md:max-h-[920px] bg-black rounded-none md:rounded-2xl overflow-hidden select-none flex items-center justify-center border-none md:border md:border-gray-200/80 shadow-none md:shadow-2xl flex-shrink-0"
       >
         {/* Video click / tap area */}
         <div
-          className="relative w-full h-full flex items-center justify-center bg-black"
+          className="relative w-full h-full flex items-center justify-center bg-black cursor-pointer"
           onClick={handleVideoClick}
-          onDoubleClick={handleDoubleClick}
         >
           <video
             ref={videoRef}
             src={reel.media}
-            className="w-full h-full object-cover cursor-pointer"
+            className="w-full h-full object-cover pointer-events-none"
             loop
             playsInline
             preload="auto"
             muted={isMuted}
             onTimeUpdate={handleTimeUpdate}
-            onClick={handleVideoClick}
-            onDoubleClick={handleDoubleClick}
           />
 
           {/* Play / Pause indicator */}
           {!isPlaying && (
             <div
               onClick={handleVideoClick}
-              onDoubleClick={handleDoubleClick}
               className="absolute inset-0 flex items-center justify-center bg-black/25 pointer-events-auto cursor-pointer z-20"
             >
               <div className="w-16 h-16 rounded-full bg-black/65 backdrop-blur-md flex items-center justify-center text-white text-3xl shadow-lg border border-white/20">
@@ -398,7 +504,7 @@ export function ReelCard({
           </button>
 
           {/* Scrub Progress Bar */}
-          <div className="absolute bottom-0 inset-x-0 h-1 bg-white/20 z-30">
+          <div className="absolute bottom-12 md:bottom-0 inset-x-0 h-1 bg-white/20 z-30">
             <div
               className="h-full bg-white transition-all duration-75"
               style={{ width: `${progress}%` }}
@@ -423,8 +529,8 @@ export function ReelCard({
           />
         </div>
 
-        {/* Bottom Left Author & Caption Overlay */}
-        <div className="absolute inset-x-0 bottom-0 pt-28 pb-4 pl-3.5 sm:pl-4 pr-16 md:pr-4 bg-gradient-to-t from-black/95 via-black/50 to-transparent z-10 text-white flex flex-col space-y-2 pointer-events-none">
+        {/* Bottom Left Author & Caption Overlay - Mobile Only */}
+        <div className="md:hidden absolute inset-x-0 bottom-0 pt-28 pb-16 pl-3.5 sm:pl-4 pr-16 bg-gradient-to-t from-black/95 via-black/50 to-transparent z-10 text-white flex flex-col space-y-2 pointer-events-none">
           {/* Author info */}
           <div className="flex items-center space-x-2.5 pointer-events-auto">
             {authorHasStories ? (
@@ -531,8 +637,8 @@ export function ReelCard({
         />
       </div>
 
-      {/* Desktop Side Action Column */}
-      <div className="hidden md:flex flex-col items-center space-y-4 pb-2 text-gray-800 flex-shrink-0">
+      {/* Desktop Side Action Column (Anchored to Right of Video with Bottom Margin) */}
+      <div className="hidden md:flex flex-col items-center space-y-4 absolute left-[calc(100%+16px)] bottom-4 text-gray-800 flex-shrink-0 z-20">
         <div className="flex flex-col items-center">
           <button
             type="button"
@@ -603,6 +709,9 @@ export function ReelCard({
             />
           </div>
         </div>
+      </div>
+
+      {/* End of Centered Reel Unit */}
       </div>
 
       {/* Like List Modal */}

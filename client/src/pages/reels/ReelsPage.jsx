@@ -19,7 +19,7 @@ export function ReelsPage() {
   const [reels, setReels] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [isMuted, setIsMuted] = useState(false);
+  const [isMuted, setIsMuted] = useState(true);
   const [activeStoryGroup, setActiveStoryGroup] = useState(null);
 
   const containerRef = useRef(null);
@@ -120,51 +120,69 @@ export function ReelsPage() {
 
   if (loading) {
     return (
-      <div className="relative w-full h-[calc(100dvh-48px)] md:h-screen bg-[#fafbfc] flex items-center justify-center overflow-hidden p-0 md:p-4 select-none">
+      <div className="relative w-full h-[100dvh] md:h-screen bg-[#fafbfc] flex items-center justify-center overflow-hidden p-0 md:p-4 select-none">
         {/* Subtle Ambient Glow */}
         <div
-          className="absolute w-[500px] h-[500px] rounded-full blur-[120px] opacity-25 pointer-events-none"
+          className="absolute w-[500px] h-[500px] rounded-full blur-[120px] opacity-15 pointer-events-none"
           style={{
             background: "radial-gradient(circle, #FD1D1D 0%, #833AB4 50%, #5851DB 100%)",
           }}
         />
 
-        {/* Reels Skeleton Card */}
-        <div className="relative w-full h-[calc(100dvh-48px)] md:w-[410px] md:h-[720px] md:max-h-[86vh] rounded-none md:rounded-3xl bg-gray-900 overflow-hidden shadow-2xl flex flex-col justify-between p-4 sm:p-5 animate-pulse border md:border-gray-800">
-          <div className="absolute inset-0 bg-gradient-to-tr from-gray-900 via-gray-800/90 to-gray-900 opacity-95 pointer-events-none" />
-
-          {/* Top bar skeleton */}
-          <div className="relative z-10 flex items-center justify-between pt-1">
-            <div className="h-6 w-20 bg-gray-700/60 rounded-md" />
-            <div className="flex space-x-2">
-              <div className="w-8 h-8 rounded-full bg-gray-700/60" />
-              <div className="w-8 h-8 rounded-full bg-gray-700/60" />
+        {/* Centered Reel Unit Skeleton - White Theme (1:1 Accurate to ReelCard) */}
+        <div className="relative flex items-end justify-center w-full h-full md:w-auto md:h-auto">
+          {/* Left Details Skeleton on Desktop */}
+          <div className="hidden md:flex flex-col justify-end w-[255px] lg:w-[285px] absolute right-[calc(100%+16px)] bottom-4 z-20 animate-pulse">
+            <div className="bg-white/95 backdrop-blur-md rounded-2xl p-4 border border-gray-200/90 shadow-sm flex flex-col space-y-3">
+              <div className="flex items-center justify-between space-x-2">
+                <div className="flex items-center space-x-2.5">
+                  <div className="w-10 h-10 rounded-full bg-gray-200" />
+                  <div className="space-y-1.5">
+                    <div className="h-3.5 w-24 bg-gray-200 rounded-md" />
+                    <div className="h-2.5 w-16 bg-gray-100 rounded-md" />
+                  </div>
+                </div>
+                <div className="h-6 w-14 bg-gray-200 rounded-lg" />
+              </div>
+              <div className="space-y-1.5 pt-1">
+                <div className="h-3 w-full bg-gray-200 rounded" />
+                <div className="h-3 w-4/5 bg-gray-100 rounded" />
+              </div>
+              <div className="h-3 w-32 bg-gray-100 rounded-md pt-1" />
             </div>
           </div>
 
-          <div className="relative z-10 self-center w-14 h-14 rounded-full bg-gray-700/30 flex items-center justify-center border border-white/5" />
+          {/* Center Video Card Skeleton (Accurate Width & Height, White Theme on Mobile & Desktop) */}
+          <div className="relative w-full h-[100dvh] md:w-[485px] lg:w-[510px] md:h-[95vh] md:max-h-[920px] rounded-none md:rounded-2xl bg-white border-none md:border md:border-gray-200/90 shadow-none md:shadow-xl overflow-hidden flex flex-col justify-between p-4 sm:p-5 animate-pulse flex-shrink-0">
+            <div className="flex items-center justify-between">
+              <div className="h-6 w-20 bg-gray-200 rounded-md" />
+              <div className="w-9 h-9 rounded-full bg-gray-100" />
+            </div>
 
-          {/* Bottom Content & Actions Skeleton */}
-          <div className="relative z-10 flex items-end justify-between pb-3">
-            <div className="space-y-3 w-4/5">
+            <div className="self-center w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center border border-gray-200">
+              <div className="w-8 h-8 rounded-full bg-gray-200" />
+            </div>
+
+            {/* Mobile bottom details skeleton - White Theme */}
+            <div className="md:hidden space-y-2.5 pb-16">
               <div className="flex items-center space-x-2.5">
-                <div className="w-9 h-9 rounded-full bg-gray-700/70" />
-                <div className="h-3.5 w-24 bg-gray-700/70 rounded" />
-                <div className="h-5 w-14 bg-gray-700/50 rounded-full" />
+                <div className="w-9 h-9 rounded-full bg-gray-200" />
+                <div className="h-3.5 w-24 bg-gray-200 rounded" />
               </div>
-              <div className="space-y-1.5 pt-1">
-                <div className="h-3 w-3/4 bg-gray-700/50 rounded" />
-                <div className="h-2.5 w-1/2 bg-gray-700/40 rounded" />
+              <div className="space-y-1.5">
+                <div className="h-3 w-3/4 bg-gray-200 rounded" />
+                <div className="h-2.5 w-1/2 bg-gray-100 rounded" />
               </div>
             </div>
+          </div>
 
-            {/* Right floating action icons skeleton */}
-            <div className="flex flex-col items-center space-y-4">
-              <div className="w-9 h-9 rounded-full bg-gray-700/70" />
-              <div className="w-9 h-9 rounded-full bg-gray-700/70" />
-              <div className="w-9 h-9 rounded-full bg-gray-700/70" />
-              <div className="w-9 h-9 rounded-full bg-gray-700/70" />
-            </div>
+          {/* Right Actions Skeleton on Desktop */}
+          <div className="hidden md:flex flex-col items-center space-y-4 absolute left-[calc(100%+16px)] bottom-4 flex-shrink-0 z-20 animate-pulse">
+            <div className="w-11 h-11 rounded-full bg-white border border-gray-200 shadow-sm" />
+            <div className="w-11 h-11 rounded-full bg-white border border-gray-200 shadow-sm" />
+            <div className="w-11 h-11 rounded-full bg-white border border-gray-200 shadow-sm" />
+            <div className="w-11 h-11 rounded-full bg-white border border-gray-200 shadow-sm" />
+            <div className="w-10 h-10 rounded-full bg-white border border-gray-200 shadow-sm mt-2" />
           </div>
         </div>
       </div>
@@ -173,7 +191,7 @@ export function ReelsPage() {
 
   if (reels.length === 0) {
     return (
-      <div className="relative w-full h-[calc(100dvh-48px)] md:h-screen bg-[#fafbfc] flex items-center justify-center p-4">
+      <div className="relative w-full h-[100dvh] md:h-screen bg-black md:bg-[#fafbfc] flex items-center justify-center p-4">
         <div className="text-center max-w-sm p-8 bg-white rounded-2xl border border-gray-200 shadow-sm flex flex-col items-center">
           <div className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center text-gray-400 mb-4">
             <IoCameraOutline className="text-3xl" />
@@ -194,7 +212,7 @@ export function ReelsPage() {
   }
 
   return (
-    <div className="relative w-full h-[calc(100dvh-48px)] md:h-screen bg-[#fafbfc] flex items-center justify-center overflow-hidden">
+    <div className="relative w-full h-[100dvh] md:h-screen bg-black md:bg-[#fafbfc] flex items-center justify-center overflow-hidden">
       {/* Desktop Up / Down floating navigation buttons */}
       <div className="hidden lg:flex fixed right-8 top-1/2 -translate-y-1/2 z-30 flex-col space-y-3">
         <button
@@ -242,7 +260,7 @@ export function ReelsPage() {
           return (
             <div
               key={reel._id}
-              className="w-full h-[calc(100dvh-48px)] md:h-screen md:py-8 flex items-center justify-center snap-start snap-always flex-shrink-0"
+              className="w-full h-[100dvh] md:h-screen md:py-1 flex items-center justify-center snap-start snap-always flex-shrink-0"
             >
               <ReelCard
                 reel={reel}

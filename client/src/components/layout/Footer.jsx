@@ -127,7 +127,7 @@ export function Footer() {
         </div>
       ),
       filledIcon: (
-        <div className="w-6 h-6 rounded-full ring-2 ring-black ring-offset-1 ring-offset-white overflow-hidden">
+        <div className="w-6 h-6 rounded-full ring-2 ring-black ring-offset-white ring-offset-1 overflow-hidden">
           <Avatar
             src={currentUser?.profilePic}
             alt="Profile"
@@ -142,9 +142,7 @@ export function Footer() {
 
   return (
     <>
-      <nav
-        className="fixed bottom-0 left-0 right-0 h-12 z-50 select-none transition-all duration-300 bg-white/75 backdrop-blur-xl border-t border-gray-200/60 shadow-lg text-gray-900"
-      >
+      <nav className="fixed bottom-0 left-0 right-0 h-12 z-50 select-none bg-white/95 backdrop-blur-xl border-t border-gray-200/80 shadow-lg text-gray-900">
         <div className="w-full h-full flex items-center justify-between">
           {navTabs.map((tab) => {
             const isCreate = tab.label === "Create";
