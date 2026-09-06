@@ -171,7 +171,9 @@ export function NotificationsDrawer({ isOpen, onClose }) {
     const isPostRelated =
       act.type === "tagged_post" ||
       act.type === "liked_post" ||
-      act.type === "commented_post";
+      act.type === "commented_post" ||
+      act.type === "reply_comment" ||
+      act.type === "liked_comment";
 
     let messageText = act.text || "interacted with you.";
     if (act.type === "tagged_post") {

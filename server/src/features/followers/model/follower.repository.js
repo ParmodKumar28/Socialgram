@@ -387,6 +387,41 @@ export const getActivityDb = async (userId) => {
         .limit(15);
     }
 
+    // 4b. Find user's own comments to fetch replies and comment likes
+    const myComments = await CommentModel.find({ user: userObjectId })
+      .select("_id post content createdAt");
+    const myCommentIds = myComments.map((c) => c._id);
+    const myCommentMap = new Map();
+    myComments.forEach((c) => myCommentMap.set(c._id.toString(), c));
+
+    // Replies to user's comments by other users
+    let commentReplies = [];
+    if (myCommentIds.length > 0) {
+      commentReplies = await CommentModel.find({
+        parentComment: { $in: myCommentIds },
+        user: { $ne: userObjectId },
+      })
+        .select("_id user post parentComment content createdAt")
+        .populate("user", "name username profilePic gender")
+        .populate("post", "_id media mediaType caption user createdAt")
+        .sort({ createdAt: -1 })
+        .limit(15);
+    }
+
+    // Likes on user's comments by other users
+    let commentLikes = [];
+    if (myCommentIds.length > 0) {
+      commentLikes = await LikeModel.find({
+        likeable: { $in: myCommentIds },
+        on_model: "Comment",
+        user: { $ne: userObjectId },
+      })
+        .select("_id user likeable createdAt")
+        .populate("user", "name username profilePic gender")
+        .sort({ createdAt: -1 })
+        .limit(15);
+    }
+
     // 5. Users who accepted current user's request (only if it was an approved private request)
     const acceptedRequests = await FollowerModel.find({
       follower: userObjectId,
@@ -505,6 +540,50 @@ export const getActivityDb = async (userId) => {
           text: `commented: "${item.content?.slice(0, 35)}${
             (item.content?.length || 0) > 35 ? "..." : ""
           }"`,
+          post: post
+            ? {
+                _id: post._id,
+                media: post.media,
+                mediaType: post.mediaType,
+                caption: post.caption,
+                user: post.user,
+                createdAt: post.createdAt,
+              }
+            : null,
+          createdAt: item.createdAt,
+        };
+      }),
+      ...commentReplies.map((item) => ({
+        _id: `reply_${item._id}`,
+        user: item.user,
+        type: "reply_comment",
+        text: `replied to your comment: "${item.content?.slice(0, 35)}${
+          (item.content?.length || 0) > 35 ? "..." : ""
+        }"`,
+        post: item.post
+          ? {
+              _id: item.post._id,
+              media: item.post.media,
+              mediaType: item.post.mediaType,
+              caption: item.post.caption,
+              user: item.post.user,
+              createdAt: item.post.createdAt,
+            }
+          : null,
+        createdAt: item.createdAt,
+      })),
+      ...commentLikes.map((item) => {
+        const comm = myCommentMap.get(item.likeable?.toString());
+        const post = comm?.post ? postMap.get(comm.post.toString()) : null;
+        return {
+          _id: `comment_like_${item._id}`,
+          user: item.user,
+          type: "liked_comment",
+          text: `liked your comment${
+            comm?.content
+              ? `: "${comm.content.slice(0, 30)}${comm.content.length > 30 ? "..." : ""}"`
+              : "."
+          }`,
           post: post
             ? {
                 _id: post._id,

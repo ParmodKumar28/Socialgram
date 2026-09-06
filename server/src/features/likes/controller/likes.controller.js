@@ -2,6 +2,7 @@
 import { ErrorHandler } from "../../../utils/errorHandler.js";
 import { getLikesDb, toggleLikeDb } from "../model/likes.repository.js";
 import PostModel from "../../posts/model/posts.schema.js";
+import CommentModel from "../../comments/model/comment.schema.js";
 import { emitToUser } from "../../../socket/index.js";
 
 // Get likes on post or comment here
@@ -71,23 +72,44 @@ export const toggleLike = async (req, res, next) => {
       );
     }
 
-    // If like was added on a Post, emit live notification to post owner
-    if (response.message === "Like added" && type === "Post") {
+    // If like was added on a Post or Comment, emit live notification to the content owner
+    if (response.message === "Like added") {
       try {
-        const post = await PostModel.findById(id);
-        if (post && post.user && post.user.toString() !== userId.toString()) {
-          emitToUser(post.user, "new_notification", {
-            type: "like",
-            sender: {
-              _id: user._id,
-              username: user.username,
-              name: user.name,
-              profilePic: user.profilePic,
-            },
-            message: `${user.username} liked your post.`,
-            postId: id,
-            createdAt: new Date(),
-          });
+        if (type === "Post") {
+          const post = await PostModel.findById(id);
+          if (post && post.user && post.user.toString() !== userId.toString()) {
+            emitToUser(post.user, "new_notification", {
+              type: "like",
+              sender: {
+                _id: user._id,
+                username: user.username,
+                name: user.name,
+                profilePic: user.profilePic,
+                gender: user.gender,
+              },
+              message: `${user.username} liked your post.`,
+              postId: id,
+              createdAt: new Date(),
+            });
+          }
+        } else if (type === "Comment") {
+          const commentObj = await CommentModel.findById(id);
+          if (commentObj && commentObj.user && commentObj.user.toString() !== userId.toString()) {
+            emitToUser(commentObj.user, "new_notification", {
+              type: "liked_comment",
+              sender: {
+                _id: user._id,
+                username: user.username,
+                name: user.name,
+                profilePic: user.profilePic,
+                gender: user.gender,
+              },
+              message: `${user.username} liked your comment: "${commentObj.content?.slice(0, 30)}${commentObj.content?.length > 30 ? "..." : ""}"`,
+              commentId: id,
+              postId: commentObj.post?.toString(),
+              createdAt: new Date(),
+            });
+          }
         }
       } catch (e) {
         console.error("Failed to emit like notification:", e);

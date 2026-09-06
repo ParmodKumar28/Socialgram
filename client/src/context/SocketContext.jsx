@@ -187,12 +187,16 @@ export function SocketProvider({ children }) {
         const senderName = sender.username || sender.name || "Instagram user";
         let actionText = notification.message || "interacted with you.";
 
-        if (notification.type === "like") {
+        if (notification.type === "like" || notification.type === "liked_post") {
           actionText = "liked your post.";
+        } else if (notification.type === "liked_comment") {
+          actionText = notification.message?.replace(`${senderName} `, "") || "liked your comment.";
+        } else if (notification.type === "reply_comment") {
+          actionText = notification.message?.replace(`${senderName} `, "") || "replied to your comment.";
+        } else if (notification.type === "comment" || notification.type === "commented_post") {
+          actionText = notification.message?.replace(`${senderName} `, "") || "commented on your post.";
         } else if (notification.type === "story_like") {
           actionText = "liked your story.";
-        } else if (notification.type === "comment") {
-          actionText = "commented on your post.";
         } else if (notification.type === "story_reply") {
           actionText = "replied to your story.";
         } else if (notification.type === "accept_request") {

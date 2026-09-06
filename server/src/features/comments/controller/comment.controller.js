@@ -7,6 +7,7 @@ import {
   updateCommentDb,
 } from "../model/comment.repository.js";
 import PostModel from "../../posts/model/posts.schema.js";
+import CommentModel from "../model/comment.schema.js";
 import { emitToUser } from "../../../socket/index.js";
 
 // Adding new comment on the post
@@ -40,10 +41,43 @@ export const addComment = async (req, res, next) => {
       );
     }
 
-    // Emit live notification to post author
+    // Emit live notifications to post author and/or parent comment author
     try {
       const post = await PostModel.findById(postId);
-      if (post && post.user && post.user.toString() !== userId.toString()) {
+      let parentCommentUserStr = null;
+
+      // 1. If replying to a parent comment, notify parent comment author
+      if (parentCommentId) {
+        const parentComment = await CommentModel.findById(parentCommentId);
+        if (parentComment && parentComment.user) {
+          parentCommentUserStr = parentComment.user.toString();
+          if (parentCommentUserStr !== userId.toString()) {
+            emitToUser(parentComment.user, "new_notification", {
+              type: "reply_comment",
+              sender: {
+                _id: req.user._id,
+                username: req.user.username,
+                name: req.user.name,
+                profilePic: req.user.profilePic,
+                gender: req.user.gender,
+              },
+              message: `${req.user.username} replied to your comment: "${comment.slice(0, 30)}${comment.length > 30 ? "..." : ""}"`,
+              postId,
+              commentId: newComment._id,
+              parentCommentId,
+              createdAt: new Date(),
+            });
+          }
+        }
+      }
+
+      // 2. Also notify post author if post author is not the commenter and not already notified as parent comment author
+      if (
+        post &&
+        post.user &&
+        post.user.toString() !== userId.toString() &&
+        post.user.toString() !== parentCommentUserStr
+      ) {
         emitToUser(post.user, "new_notification", {
           type: "comment",
           sender: {
@@ -51,6 +85,7 @@ export const addComment = async (req, res, next) => {
             username: req.user.username,
             name: req.user.name,
             profilePic: req.user.profilePic,
+            gender: req.user.gender,
           },
           message: `${req.user.username} commented on your post: "${comment.slice(0, 30)}${comment.length > 30 ? "..." : ""}"`,
           postId,
