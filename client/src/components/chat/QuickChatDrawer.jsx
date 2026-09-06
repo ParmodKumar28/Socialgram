@@ -457,7 +457,7 @@ export function QuickChatDrawer() {
                       >
                         {participantName}
                       </Link>
-                      <span className="text-[10px] flex items-center space-x-1">
+                      <span className="text-xs leading-normal min-h-[16px] flex items-center space-x-1">
                         {typingUsers[selectedChat?._id]?.senderId?.toString() ===
                         (participant?._id || participant?.id)?.toString() ? (
                           <span className="text-[#0095F6] font-semibold flex items-center space-x-1 animate-pulse">
@@ -465,7 +465,7 @@ export function QuickChatDrawer() {
                           </span>
                         ) : isOnline(participant?._id || participant?.id) ? (
                           <>
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block flex-shrink-0" />
                             <span className="font-medium text-emerald-600">Active</span>
                           </>
                         ) : (

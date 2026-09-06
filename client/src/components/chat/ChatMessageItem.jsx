@@ -50,7 +50,8 @@ export function ChatMessageItem({
   isLatestSent,
   onDeleteMessage,
 }) {
-  const emojiOnly = isEmojiOnly(msg.text);
+  const hasMedia = Boolean(msg.media);
+  const emojiOnly = !hasMedia && isEmojiOnly(msg.text);
 
   return (
     <div
@@ -59,58 +60,72 @@ export function ChatMessageItem({
       } animate-in fade-in duration-150`}
     >
       <div
-        className={`relative flex items-center space-x-1.5 max-w-[85%] sm:max-w-[70%] ${
+        className={`relative flex items-end space-x-1.5 max-w-[85%] sm:max-w-[70%] ${
           isMine ? "flex-row-reverse space-x-reverse" : "flex-row"
         }`}
       >
-        {/* Message Bubble */}
-        <div
-          className={`px-4 py-2.5 text-sm leading-relaxed break-words shadow-2xs ${
-            isMine
-              ? "bg-gradient-to-r from-[#7000FF] via-[#A800E0] to-[#E1306C] text-white rounded-[22px] rounded-br-[4px]"
-              : "bg-[#EFEFEF] text-gray-900 rounded-[22px] rounded-bl-[4px]"
-          } ${emojiOnly && !msg.media ? "bg-none! bg-transparent! shadow-none! px-1! py-0.5!" : ""}`}
-        >
-          {/* Media Attachment */}
-          {msg.media && (
-            <div className="mb-1.5 rounded-xl overflow-hidden max-h-72">
+        {/* MEDIA MESSAGE: Clean rounded media without enclosing bubble */}
+        {hasMedia ? (
+          <div className="flex flex-col space-y-1.5">
+            <div className="rounded-2xl overflow-hidden max-h-80 shadow-xs border border-black/5 bg-gray-50">
               {msg.mediaType === "video" ? (
                 <video
                   src={msg.media}
                   controls
-                  className="rounded-xl max-h-72 w-full object-cover"
+                  playsInline
+                  className="rounded-2xl max-h-80 w-full object-cover"
                 />
               ) : (
                 <img
                   src={msg.media}
                   alt="Attachment"
-                  className="rounded-xl max-h-72 w-full object-cover cursor-pointer hover:opacity-95 transition"
+                  className="rounded-2xl max-h-80 w-full object-cover cursor-pointer hover:opacity-95 transition"
                   onClick={() => window.open(msg.media, "_blank")}
                 />
               )}
             </div>
-          )}
 
-          {/* Text */}
-          {msg.text && (
-            <p
-              className={`leading-relaxed ${
-                emojiOnly
-                  ? "text-3xl sm:text-4xl py-1"
-                  : "text-xs sm:text-sm"
-              }`}
-            >
+            {/* Optional caption if media has text */}
+            {msg.text && (
+              <div
+                className={`px-4 py-2.5 text-sm leading-relaxed break-words shadow-2xs ${
+                  isMine
+                    ? "bg-gradient-to-r from-[#7000FF] via-[#A800E0] to-[#E1306C] text-white rounded-[22px] rounded-br-[4px]"
+                    : "bg-[#EFEFEF] text-gray-900 rounded-[22px] rounded-bl-[4px]"
+                }`}
+              >
+                <p className="text-xs sm:text-sm">{renderMessageContent(msg.text, isMine)}</p>
+              </div>
+            )}
+          </div>
+        ) : emojiOnly ? (
+          /* EMOJI-ONLY MESSAGE: Floating large emojis with zero bubble background */
+          <div className="py-1 px-1 select-none">
+            <span className="text-4xl sm:text-5xl leading-none inline-block">
+              {msg.text}
+            </span>
+          </div>
+        ) : (
+          /* REGULAR TEXT MESSAGE: Standard Instagram message bubble */
+          <div
+            className={`px-4 py-2.5 text-sm leading-relaxed break-words shadow-2xs ${
+              isMine
+                ? "bg-gradient-to-r from-[#7000FF] via-[#A800E0] to-[#E1306C] text-white rounded-[22px] rounded-br-[4px]"
+                : "bg-[#EFEFEF] text-gray-900 rounded-[22px] rounded-bl-[4px]"
+            }`}
+          >
+            <p className="text-xs sm:text-sm leading-relaxed break-words">
               {renderMessageContent(msg.text, isMine)}
             </p>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Hover Delete Action (for sender only) */}
         {isMine && onDeleteMessage && (
           <button
             type="button"
-            onClick={() => onDeleteMessage(msg._id)}
-            className="opacity-0 group-hover:opacity-100 text-gray-400 hover:text-red-500 p-1 transition cursor-pointer"
+            onClick={() => onDeleteMessage(msg._id || msg.id)}
+            className="opacity-0 group-hover:opacity-100 text-gray-400 hover:text-red-500 p-1 transition cursor-pointer self-center"
             title="Unsend message"
             aria-label="Unsend message"
           >

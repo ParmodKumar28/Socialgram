@@ -634,12 +634,12 @@ export function DirectMessagesPage() {
                 {/* Recipient Name & Active / Typing Status */}
                 <Link
                   to={`/profile/${activeParticipant?._id || ""}`}
-                  className="flex flex-col min-w-0"
+                  className="flex flex-col min-w-0 py-0.5 justify-center"
                 >
-                  <span className="font-bold text-sm text-gray-900 hover:underline truncate">
+                  <span className="font-bold text-sm text-gray-900 hover:underline truncate leading-tight">
                     {activeUsername}
                   </span>
-                  <span className="text-[11px] flex items-center space-x-1.5 truncate">
+                  <span className="text-xs leading-normal flex items-center space-x-1.5 min-h-[18px]">
                     {typingUsers[activeConversation?._id]?.senderId?.toString() ===
                     (activeParticipant?._id || activeParticipant?.id)?.toString() ? (
                       <span className="text-[#0095F6] font-semibold flex items-center space-x-1 animate-pulse">
@@ -647,8 +647,8 @@ export function DirectMessagesPage() {
                       </span>
                     ) : isOnline(activeParticipant?._id || activeParticipant?.id) ? (
                       <>
-                        <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block shadow-2xs" />
-                        <span className="text-emerald-600 font-semibold">Active now</span>
+                        <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block shadow-2xs flex-shrink-0" />
+                        <span className="text-emerald-600 font-semibold truncate">Active now</span>
                       </>
                     ) : (
                       <span className="text-gray-400 truncate">
