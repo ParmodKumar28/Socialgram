@@ -101,7 +101,6 @@ app.use("/api/post/create", contentCreationLimiter);
 app.use("/api/comment/add", contentCreationLimiter);
 app.use("/api/story/create", contentCreationLimiter);
 app.use("/api/chat/send", contentCreationLimiter);
-app.use("/api/message/send", contentCreationLimiter);
 
 // Parsing cookies
 app.use(cookieParser());
@@ -141,8 +140,6 @@ app.use("/api/story", storyRouter);
 app.use("/api/stories", storyRouter);
 // Chat routes
 app.use("/api/chat", chatRouter);
-app.use("/api/message", chatRouter);
-app.use("/api/messages", chatRouter);
 
 // Not existing route
 app.use((req, res, next) => {

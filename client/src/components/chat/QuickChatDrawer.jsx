@@ -26,6 +26,7 @@ import {
   fetchMessagesAsync,
   sendMessageAsync,
   markSeenAsync,
+  setActiveConversation,
   chatSelector,
 } from "../../redux/slices/chatSlice";
 import { storiesSelector } from "../../redux/slices/storiesSlice";
