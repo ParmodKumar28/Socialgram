@@ -126,17 +126,23 @@ const chatSlice = createSlice({
     },
     addIncomingMessage: (state, action) => {
       const newMessage = action.payload;
-      if (
-        state.activeConversation &&
-        state.activeConversation._id === newMessage.conversation
-      ) {
-        if (!state.messages.some((m) => m._id === newMessage._id)) {
+      const newMsgConvId = (
+        newMessage.conversation?._id || newMessage.conversation
+      )?.toString();
+      const activeConvId = state.activeConversation?._id?.toString();
+
+      if (activeConvId && activeConvId === newMsgConvId) {
+        if (
+          !state.messages.some(
+            (m) => m._id?.toString() === newMessage._id?.toString()
+          )
+        ) {
           state.messages.push(newMessage);
         }
       }
       // Update last message in conversations list
       const conv = state.conversations.find(
-        (c) => c._id === newMessage.conversation
+        (c) => c._id?.toString() === newMsgConvId
       );
       if (conv) {
         conv.lastMessage = {
@@ -147,8 +153,10 @@ const chatSlice = createSlice({
           createdAt: newMessage.createdAt,
         };
         conv.updatedAt = newMessage.createdAt;
-        if (state.activeConversation?._id === conv._id) {
+        if (activeConvId === newMsgConvId) {
           conv.unreadCount = 0;
+        } else {
+          conv.unreadCount = (conv.unreadCount || 0) + 1;
         }
       }
     },
@@ -180,12 +188,20 @@ const chatSlice = createSlice({
     },
     handleIncomingMessagesSeen: (state, action) => {
       const { conversationId } = action.payload;
-      if (state.activeConversation?._id === conversationId) {
+      const convIdStr = conversationId?.toString();
+      const isActive = state.activeConversation?._id?.toString() === convIdStr;
+      const hasMatchingMessages = state.messages.some(
+        (m) => (m.conversation?._id || m.conversation)?.toString() === convIdStr
+      );
+
+      if (isActive || hasMatchingMessages) {
         state.messages.forEach((m) => {
           m.seen = true;
         });
       }
-      const conv = state.conversations.find((c) => c._id === conversationId);
+      const conv = state.conversations.find(
+        (c) => c._id?.toString() === convIdStr
+      );
       if (conv) {
         conv.unreadCount = 0;
       }
@@ -262,9 +278,22 @@ const chatSlice = createSlice({
       // Mark Seen
       .addCase(markSeenAsync.fulfilled, (state, action) => {
         const conversationId = action.payload;
-        const conv = state.conversations.find((c) => c._id === conversationId);
+        const convIdStr = conversationId?.toString();
+        const conv = state.conversations.find(
+          (c) => c._id?.toString() === convIdStr
+        );
         if (conv) {
           conv.unreadCount = 0;
+        }
+        if (
+          state.activeConversation?._id?.toString() === convIdStr ||
+          state.messages.some(
+            (m) => (m.conversation?._id || m.conversation)?.toString() === convIdStr
+          )
+        ) {
+          state.messages.forEach((m) => {
+            m.seen = true;
+          });
         }
       })
 

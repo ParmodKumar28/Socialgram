@@ -154,6 +154,35 @@ export function DirectMessagesPage() {
     }
   }, [dispatch, activeConversation?._id, activeParticipant?._id, joinConversation, leaveConversation, sendMarkSeen]);
 
+  // Automatically mark incoming messages as seen in real-time when chat is open and active
+  useEffect(() => {
+    if (!activeConversation?._id || messages.length === 0) return;
+
+    const lastMsg = messages[messages.length - 1];
+    if (!lastMsg) return;
+
+    const senderId = (lastMsg.sender?._id || lastMsg.sender)?.toString();
+    const myId = currentUserId?.toString();
+
+    // If the latest message is from the conversation partner and not yet marked seen
+    if (senderId && senderId !== myId && !lastMsg.seen) {
+      dispatch(markSeenAsync(activeConversation._id));
+      const recipientId =
+        activeParticipant?._id || activeParticipant?.id || senderId;
+      if (recipientId) {
+        sendMarkSeen({ conversationId: activeConversation._id, recipientId });
+      }
+    }
+  }, [
+    messages,
+    activeConversation?._id,
+    currentUserId,
+    activeParticipant?._id,
+    activeParticipant?.id,
+    dispatch,
+    sendMarkSeen,
+  ]);
+
   // Handle scroll position to prevent jumping when user scrolls up
   const handleScroll = useCallback(() => {
     if (!messagesContainerRef.current) return;

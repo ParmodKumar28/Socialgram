@@ -186,6 +186,15 @@ export function QuickChatDrawer() {
     }
   }, [isExpanded, dispatch]);
 
+  // Synchronize active conversation with Redux so socket messages, seen status, and toasts work correctly
+  useEffect(() => {
+    if (isExpanded && selectedChat?._id) {
+      dispatch(setActiveConversation(selectedChat));
+    } else {
+      dispatch(setActiveConversation(null));
+    }
+  }, [isExpanded, selectedChat, dispatch]);
+
   // Load messages and join room when selectedChat changes
   useEffect(() => {
     if (selectedChat?._id && isExpanded) {
@@ -203,6 +212,35 @@ export function QuickChatDrawer() {
       };
     }
   }, [selectedChat?._id, isExpanded, participant?._id, participant?.id, dispatch, joinConversation, leaveConversation, sendMarkSeen]);
+
+  // Automatically mark incoming messages as seen in real-time when chat is open and active
+  useEffect(() => {
+    if (!isExpanded || !selectedChat?._id || messages.length === 0) return;
+
+    const lastMsg = messages[messages.length - 1];
+    if (!lastMsg) return;
+
+    const senderId = (lastMsg.sender?._id || lastMsg.sender)?.toString();
+    const myId = currentUserId?.toString();
+
+    // If the latest message is from the conversation partner and not yet marked seen
+    if (senderId && senderId !== myId && !lastMsg.seen) {
+      dispatch(markSeenAsync(selectedChat._id));
+      const recipientId = participant?._id || participant?.id || senderId;
+      if (recipientId) {
+        sendMarkSeen({ conversationId: selectedChat._id, recipientId });
+      }
+    }
+  }, [
+    messages,
+    isExpanded,
+    selectedChat?._id,
+    currentUserId,
+    participant?._id,
+    participant?.id,
+    dispatch,
+    sendMarkSeen,
+  ]);
 
   // Handle scroll position to avoid jumping when user has scrolled up
   const handleScroll = useCallback(() => {
@@ -433,7 +471,10 @@ export function QuickChatDrawer() {
                   <div className="flex items-center space-x-2.5 min-w-0">
                     <button
                       type="button"
-                      onClick={() => setSelectedChat(null)}
+                      onClick={() => {
+                        setSelectedChat(null);
+                        dispatch(setActiveConversation(null));
+                      }}
                       className="p-1 text-gray-700 transition rounded-full cursor-pointer hover:text-black"
                       title="Back to all messages"
                     >
@@ -617,7 +658,15 @@ export function QuickChatDrawer() {
                       const convPart = conv.participant;
                       const uname =
                         convPart?.username || convPart?.name || "User";
-                      const lastMsg = conv.lastMessage?.text || "Started a chat";
+                      const lastMsg =
+                        conv.lastMessage?.text ||
+                        (conv.lastMessage?.media
+                          ? conv.lastMessage?.mediaType === "video"
+                            ? "Sent a video"
+                            : conv.lastMessage?.mediaType === "audio"
+                            ? "Sent a voice message"
+                            : "Sent a photo"
+                          : "Started a chat");
                       const isLastMsgMine =
                         (conv.lastMessage?.sender?._id || conv.lastMessage?.sender)?.toString() ===
                         currentUserId?.toString();
@@ -630,7 +679,10 @@ export function QuickChatDrawer() {
                       return (
                         <div
                           key={conv._id}
-                          onClick={() => setSelectedChat(conv)}
+                          onClick={() => {
+                            setSelectedChat(conv);
+                            dispatch(setActiveConversation(conv));
+                          }}
                           className="flex items-center justify-between px-3.5 py-3 hover:bg-[#FAFAFA] transition cursor-pointer"
                         >
                           <div className="flex items-center flex-1 min-w-0 space-x-3">
