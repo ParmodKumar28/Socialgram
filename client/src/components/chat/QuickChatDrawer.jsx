@@ -7,16 +7,15 @@ import {
   IoChevronDown,
   IoChevronUp,
   IoSearchOutline,
-  IoHeartOutline,
-  IoImageOutline,
 } from "react-icons/io5";
 import { FiMaximize2 } from "react-icons/fi";
 import { PiPaperPlaneTiltFill } from "react-icons/pi";
 import { RiEditBoxLine } from "react-icons/ri";
-import { BsEmojiSmile } from "react-icons/bs";
 import Avatar from "../common/Avatar";
-import EmojiDrawer from "../common/EmojiDrawer";
 import StoryViewerModal from "../story/StoryViewerModal";
+import ChatMessagesList from "./ChatMessagesList";
+import ChatInputBar from "./ChatInputBar";
+import NewChatModal from "./NewChatModal";
 import { usersSelector } from "../../redux/slices/usersSlice";
 import {
   fetchConversationsAsync,
@@ -24,55 +23,12 @@ import {
   fetchMessagesAsync,
   sendMessageAsync,
   markSeenAsync,
+  deleteMessageAsync,
   setActiveConversation,
   chatSelector,
 } from "../../redux/slices/chatSlice";
 import { useSocket } from "../../context/SocketContext";
-import { userService } from "../../services";
 import { formatTimeAgo } from "../../utils";
-
-// Helper to check if message contains only emojis
-function isEmojiOnly(text) {
-  if (!text || typeof text !== "string") return false;
-  const trimmed = text.trim();
-  if (!trimmed) return false;
-  const nonEmoji = trimmed.replace(
-    /(\p{Extended_Pictographic}|\p{Emoji_Presentation}|\p{Emoji_Modifier}|\p{Emoji_Component}|\uFE0F|\u200D|\s)/gu,
-    ""
-  );
-  return nonEmoji.length === 0;
-}
-
-// Helper to render message text with clickable URLs
-function renderMessageContent(text, isMine) {
-  if (!text) return null;
-
-  const urlRegex = /(https?:\/\/[^\s]+|www\.[^\s]+)/gi;
-  const parts = text.split(urlRegex);
-
-  return parts.map((part, index) => {
-    if (part.match(urlRegex)) {
-      const href = part.startsWith("http") ? part : `https://${part}`;
-      return (
-        <a
-          key={index}
-          href={href}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={(e) => e.stopPropagation()}
-          className={`underline break-all font-medium transition ${
-            isMine
-              ? "text-white underline hover:text-white/80"
-              : "text-[#0095F6] hover:text-[#1877F2]"
-          }`}
-        >
-          {part}
-        </a>
-      );
-    }
-    return part;
-  });
-}
 
 // Mobile Draggable Floating Action Button Component
 function MobileDraggableChatFAB({ totalUnreadCount, onOpen }) {
@@ -182,9 +138,6 @@ export function QuickChatDrawer() {
   const [filePreview, setFilePreview] = useState(null);
   const [showEmoji, setShowEmoji] = useState(false);
   const [showNewChat, setShowNewChat] = useState(false);
-  const [userSearchResults, setUserSearchResults] = useState([]);
-  const [userSearchQuery, setUserSearchQuery] = useState("");
-  const [searchLoading, setSearchLoading] = useState(false);
   const [activeStoryGroup, setActiveStoryGroup] = useState(null);
 
   const messagesContainerRef = useRef(null);
@@ -249,13 +202,12 @@ export function QuickChatDrawer() {
         leaveConversation(selectedChat._id);
       };
     }
-  }, [selectedChat?._id, isExpanded, participant?._id, dispatch, joinConversation, leaveConversation, sendMarkSeen]);
+  }, [selectedChat?._id, isExpanded, participant?._id, participant?.id, dispatch, joinConversation, leaveConversation, sendMarkSeen]);
 
   // Handle scroll position to avoid jumping when user has scrolled up
   const handleScroll = useCallback(() => {
     if (!messagesContainerRef.current) return;
     const { scrollTop, scrollHeight, clientHeight } = messagesContainerRef.current;
-    // Considered near bottom if within 120px
     isNearBottomRef.current = scrollHeight - scrollTop - clientHeight < 120;
   }, []);
 
@@ -290,43 +242,7 @@ export function QuickChatDrawer() {
     prevMessagesLengthRef.current = messages.length;
   }, [messages, selectedChat?._id, scrollToBottom]);
 
-  // Search users for new chat
-  useEffect(() => {
-    if (!showNewChat) {
-      setUserSearchResults([]);
-      return;
-    }
-
-    if (!userSearchQuery.trim()) {
-      setSearchLoading(true);
-      userService
-        .getSuggestedUsers()
-        .then((res) => {
-          setUserSearchResults(res.data?.users || res.data || []);
-        })
-        .catch((err) => {
-          console.error("Suggested users error:", err);
-        })
-        .finally(() => setSearchLoading(false));
-      return;
-    }
-
-    const timer = setTimeout(async () => {
-      setSearchLoading(true);
-      try {
-        const res = await userService.searchUsers(userSearchQuery.trim());
-        setUserSearchResults(res.data?.users || res.data || []);
-      } catch (err) {
-        console.error("User search error:", err);
-      } finally {
-        setSearchLoading(false);
-      }
-    }, 250);
-
-    return () => clearTimeout(timer);
-  }, [userSearchQuery, showNewChat]);
-
-  // File handling
+  // File selection
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -341,13 +257,12 @@ export function QuickChatDrawer() {
     setFilePreview(null);
   };
 
-  // Handle message text typing
+  // Text input with typing indicator
   const handleInputChange = (e) => {
     const text = e.target.value;
     setMessageText(text);
 
-    const recipient = selectedChat?.participant;
-    const recipientId = recipient?._id || recipient?.id;
+    const recipientId = participant?._id || participant?.id;
     if (selectedChat?._id && recipientId) {
       sendTyping({
         conversationId: selectedChat._id,
@@ -367,12 +282,10 @@ export function QuickChatDrawer() {
 
   // Send message
   const handleSendMessage = async (textToSend = null) => {
-    const textContent = textToSend !== null ? textToSend : messageText.trim();
-    if ((!textContent && !selectedFile) || sendingMessage || !selectedChat)
-      return;
+    const text = textToSend !== null ? textToSend : messageText.trim();
+    if ((!text && !selectedFile) || sendingMessage) return;
 
-    const recipient = selectedChat.participant;
-    const recipientId = recipient?._id || recipient?.id;
+    const recipientId = participant?._id || participant?.id;
     if (!recipientId) return;
 
     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
@@ -385,8 +298,8 @@ export function QuickChatDrawer() {
 
     const formData = new FormData();
     formData.append("recipientId", recipientId);
-    if (textContent) {
-      formData.append("text", textContent);
+    if (text) {
+      formData.append("text", text);
     }
     if (selectedFile) {
       formData.append("media", selectedFile);
@@ -396,7 +309,6 @@ export function QuickChatDrawer() {
       );
     }
 
-    const text = messageText;
     setMessageText("");
     handleRemoveFile();
     setShowEmoji(false);
@@ -404,7 +316,7 @@ export function QuickChatDrawer() {
     try {
       await dispatch(sendMessageAsync(formData)).unwrap();
       setTimeout(() => scrollToBottom("smooth"), 50);
-    } catch (err) {
+    } catch {
       setMessageText(text);
     }
   };
@@ -413,9 +325,19 @@ export function QuickChatDrawer() {
     handleSendMessage("❤️");
   };
 
+  const handleUnsendMessage = async (messageId) => {
+    if (window.confirm("Unsend this message?")) {
+      try {
+        await dispatch(deleteMessageAsync(messageId)).unwrap();
+        dispatch(fetchConversationsAsync());
+      } catch (err) {
+        console.error("Failed to unsend message:", err);
+      }
+    }
+  };
+
   const handleSelectUserToChat = async (user) => {
     setShowNewChat(false);
-    setUserSearchQuery("");
     const uid = user?._id || user?.id;
     if (!uid) return;
     try {
@@ -448,7 +370,7 @@ export function QuickChatDrawer() {
          ======================================================== */}
       {!isExpanded && (
         <>
-          {/* Mobile Draggable Floating Action Button (Moveable anywhere on screen) */}
+          {/* Mobile Draggable Floating Action Button */}
           <MobileDraggableChatFAB
             totalUnreadCount={totalUnreadCount}
             onOpen={() => setIsExpanded(true)}
@@ -460,7 +382,6 @@ export function QuickChatDrawer() {
             className="hidden md:flex fixed bottom-5 right-6 sm:right-8 z-40 bg-white/95 backdrop-blur-md border border-gray-200/90 hover:border-gray-400 shadow-[0_4px_24px_rgba(0,0,0,0.12)] hover:shadow-[0_8px_30px_rgba(0,0,0,0.18)] rounded-full px-4 py-2.5 items-center space-x-3 cursor-pointer transition-all duration-200 select-none group active:scale-95"
             title="Open Messages"
           >
-            {/* Direct Paper Airplane Icon with optional red notification dot */}
             <div className="relative flex items-center">
               <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-[#833AB4] via-[#FD1D1D] to-[#F77737] flex items-center justify-center text-white shadow-xs group-hover:scale-105 transition-transform">
                 <PiPaperPlaneTiltFill className="text-sm translate-x-[0.5px] -translate-y-[0.5px]" />
@@ -476,7 +397,6 @@ export function QuickChatDrawer() {
               Messages
             </span>
 
-            {/* User Avatar + subtle Chevron */}
             <div className="flex items-center space-x-1.5 pl-1 border-l border-gray-200/80">
               <div className="w-6 h-6 overflow-hidden border border-gray-200 rounded-full">
                 <Avatar
@@ -494,7 +414,7 @@ export function QuickChatDrawer() {
       )}
 
       {/* ========================================================
-          EXPANDED STATE: Floating Messenger Dock (Desktop Popover & Mobile Bottom Sheet)
+          EXPANDED STATE: Floating Messenger Dock
          ======================================================== */}
       {isExpanded && (
         <>
@@ -504,7 +424,7 @@ export function QuickChatDrawer() {
             className="md:hidden fixed inset-0 bg-black/40 z-[55] backdrop-blur-[1px] animate-in fade-in duration-150"
           />
 
-          <div className="flex fixed bottom-0 right-0 sm:right-10 z-[60] w-full sm:w-[380px] h-[85vh] sm:h-[520px] max-h-[85vh] bg-white rounded-t-2xl sm:rounded-t-2xl shadow-[0_-8px_32px_rgba(0,0,0,0.18)] border border-gray-300 flex-col overflow-hidden animate-in slide-in-from-bottom duration-200 select-none">
+          <div className="flex fixed bottom-0 right-0 sm:right-10 z-[60] w-full sm:w-[380px] h-[85vh] sm:h-[520px] max-h-[85vh] bg-white rounded-t-2xl shadow-[0_-8px_32px_rgba(0,0,0,0.18)] border border-gray-300 flex-col overflow-hidden animate-in slide-in-from-bottom duration-200 select-none">
             {/* VIEW 1: Active Chat Inside Dock */}
             {selectedChat ? (
               <div className="flex flex-col flex-1 h-full overflow-hidden bg-white">
@@ -520,519 +440,279 @@ export function QuickChatDrawer() {
                       <IoChevronBack className="text-xl" />
                     </button>
 
-                  <div className="flex-shrink-0 w-8 h-8 overflow-hidden rounded-full">
-                    <Avatar
-                      src={participant?.profilePic}
-                      alt={participantName}
-                      gender={participant?.gender}
-                      username={participantName}
-                      className="object-cover w-full h-full rounded-full"
-                    />
+                    <div className="flex-shrink-0 w-8 h-8 overflow-hidden rounded-full">
+                      <Avatar
+                        src={participant?.profilePic}
+                        alt={participantName}
+                        gender={participant?.gender}
+                        username={participantName}
+                        className="object-cover w-full h-full rounded-full"
+                      />
+                    </div>
+
+                    <div className="flex flex-col min-w-0">
+                      <Link
+                        to={`/profile/${participant?._id || ""}`}
+                        className="font-bold text-xs text-gray-900 hover:underline truncate max-w-[140px]"
+                      >
+                        {participantName}
+                      </Link>
+                      <span className="text-[10px] flex items-center space-x-1">
+                        {typingUsers[selectedChat?._id]?.senderId?.toString() ===
+                        (participant?._id || participant?.id)?.toString() ? (
+                          <span className="text-[#0095F6] font-semibold flex items-center space-x-1 animate-pulse">
+                            <span>typing...</span>
+                          </span>
+                        ) : isOnline(participant?._id || participant?.id) ? (
+                          <>
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
+                            <span className="font-medium text-emerald-600">Active</span>
+                          </>
+                        ) : (
+                          <span className="text-gray-400">Offline</span>
+                        )}
+                      </span>
+                    </div>
                   </div>
 
-                  <div className="flex flex-col min-w-0">
-                    <Link
-                      to={`/profile/${participant?._id || ""}`}
-                      className="font-bold text-xs text-gray-900 hover:underline truncate max-w-[140px]"
+                  <div className="flex items-center space-x-1 text-gray-600">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (selectedChat?._id) {
+                          navigate(`/messages/${selectedChat._id}`);
+                        } else if (participant?._id) {
+                          navigate(`/messages?user=${participant._id}`);
+                        } else {
+                          navigate("/messages");
+                        }
+                        setIsExpanded(false);
+                      }}
+                      className="p-1.5 hover:text-black rounded-lg hover:bg-gray-100 transition cursor-pointer"
+                      title="Open in full screen"
                     >
-                      {participantName}
-                    </Link>
-                    <span className="text-[10px] flex items-center space-x-1">
-                      {typingUsers[selectedChat?._id]?.senderId?.toString() ===
-                      (participant?._id || participant?.id)?.toString() ? (
-                        <span className="text-[#0095F6] font-semibold flex items-center space-x-1 animate-pulse">
-                          <span>typing...</span>
-                        </span>
-                      ) : isOnline(participant?._id || participant?.id) ? (
-                        <>
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
-                          <span className="font-medium text-emerald-600">Active</span>
-                        </>
-                      ) : (
-                        <span className="text-gray-400">Offline</span>
-                      )}
-                    </span>
+                      <FiMaximize2 className="text-[17px]" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsExpanded(false)}
+                      className="p-1.5 hover:text-black rounded-lg hover:bg-gray-100 transition cursor-pointer"
+                      title="Minimize"
+                    >
+                      <IoChevronDown className="text-xl" />
+                    </button>
                   </div>
                 </div>
 
-                <div className="flex items-center space-x-1 text-gray-600">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (selectedChat?._id) {
-                        navigate(`/messages/${selectedChat._id}`);
-                      } else if (participant?._id) {
-                        navigate(`/messages?user=${participant._id}`);
-                      } else {
-                        navigate("/messages");
-                      }
-                      setIsExpanded(false);
-                    }}
-                    className="p-1.5 hover:text-black rounded-lg hover:bg-gray-100 transition cursor-pointer"
-                    title="Open in full screen"
-                  >
-                    <FiMaximize2 className="text-[17px]" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsExpanded(false)}
-                    className="p-1.5 hover:text-black rounded-lg hover:bg-gray-100 transition cursor-pointer"
-                    title="Minimize"
-                  >
-                    <IoChevronDown className="text-xl" />
-                  </button>
-                </div>
+                {/* Messages Stream Component */}
+                <ChatMessagesList
+                  messages={messages}
+                  currentUserId={currentUserId}
+                  loadingMessages={loadingMessages}
+                  activeParticipant={participant}
+                  activeUsername={participantName}
+                  activeConversationId={selectedChat?._id}
+                  typingUsers={typingUsers}
+                  onUnsendMessage={handleUnsendMessage}
+                  messagesContainerRef={messagesContainerRef}
+                  messagesEndRef={messagesEndRef}
+                  handleScroll={handleScroll}
+                  compact={true}
+                  emptyText="No messages yet. Say hello!"
+                />
+
+                {/* Message Input Pill Form */}
+                <ChatInputBar
+                  messageText={messageText}
+                  setMessageText={setMessageText}
+                  handleInputChange={handleInputChange}
+                  handleSendMessage={handleSendMessage}
+                  handleSendHeart={handleSendHeart}
+                  selectedFile={selectedFile}
+                  filePreview={filePreview}
+                  handleFileChange={handleFileChange}
+                  handleRemoveFile={handleRemoveFile}
+                  sendingMessage={sendingMessage}
+                  showEmoji={showEmoji}
+                  setShowEmoji={setShowEmoji}
+                  messageInputRef={inputRef}
+                  fileInputRef={fileInputRef}
+                  compact={true}
+                />
               </div>
-
-              {/* Messages Stream */}
-              <div
-                ref={messagesContainerRef}
-                onScroll={handleScroll}
-                className="flex-1 overflow-y-auto p-3.5 space-y-2.5 bg-white scrollbar-none flex flex-col"
-              >
-                {/* Mini Profile Card */}
-                <div className="flex flex-col items-center py-4 mb-2 text-center border-b border-gray-100">
-                  <div className="w-16 h-16 mb-2 overflow-hidden rounded-full">
-                    <Avatar
-                      src={participant?.profilePic}
-                      alt={participantName}
-                      gender={participant?.gender}
-                      username={participantName}
-                      className="object-cover w-full h-full"
-                    />
+            ) : (
+              /* VIEW 2: Conversation List View Inside Dock */
+              <div className="flex flex-col flex-1 h-full overflow-hidden bg-white">
+                {/* Header */}
+                <div className="flex items-center justify-between px-4 py-3 bg-white border-b border-gray-200">
+                  <div className="flex items-center space-x-1.5 cursor-pointer">
+                    <h3 className="text-sm font-bold text-gray-900 truncate">
+                      {signedUser?.username || "messages"}
+                    </h3>
+                    <IoChevronDown className="text-xs text-gray-600" />
                   </div>
-                  <h4 className="text-xs font-bold text-gray-900">
-                    {participant?.name || participantName}
-                  </h4>
-                  <p className="text-[10px] text-gray-400">
-                    {participantName} • Socialgram
-                  </p>
+
+                  <div className="flex items-center space-x-1 text-gray-700">
+                    <button
+                      type="button"
+                      onClick={() => setShowNewChat(true)}
+                      className="p-1.5 hover:text-black rounded-full hover:bg-gray-100 transition cursor-pointer"
+                      title="New Message"
+                    >
+                      <RiEditBoxLine className="text-xl" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigate("/messages");
+                        setIsExpanded(false);
+                      }}
+                      className="p-1.5 text-gray-700 hover:text-black rounded-lg hover:bg-gray-100 transition cursor-pointer"
+                      title="Open in full screen"
+                    >
+                      <FiMaximize2 className="text-[17px]" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsExpanded(false)}
+                      className="p-1.5 text-gray-700 hover:text-black rounded-lg hover:bg-gray-100 transition cursor-pointer"
+                      title="Minimize"
+                    >
+                      <IoChevronDown className="text-xl" />
+                    </button>
+                  </div>
                 </div>
 
-                {loadingMessages && messages.length === 0 ? (
-                  <div className="py-8 text-xs text-center text-gray-400">
-                    Loading messages...
+                {/* Search Bar */}
+                <div className="px-3.5 py-2.5 border-b border-gray-100">
+                  <div className="flex items-center bg-[#EFEFEF] rounded-xl px-3 py-1.5 text-gray-500">
+                    <IoSearchOutline className="flex-shrink-0 mr-2 text-sm" />
+                    <input
+                      type="text"
+                      placeholder="Search"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="w-full text-xs text-gray-900 placeholder-gray-500 bg-transparent outline-none"
+                    />
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setSearchQuery("")}
+                        className="text-gray-400 hover:text-black"
+                      >
+                        <IoClose className="text-xs" />
+                      </button>
+                    )}
                   </div>
-                ) : messages.length > 0 ? (
-                  (() => {
-                    const lastSentMessageIndex = messages
-                      .map((m) => (m.sender?._id || m.sender)?.toString())
-                      .lastIndexOf(currentUserId?.toString());
+                </div>
 
-                    return messages.map((msg, index) => {
-                      const isMine =
-                        (msg.sender?._id || msg.sender)?.toString() ===
+                {/* Conversations Feed */}
+                <div className="flex-1 overflow-y-auto divide-y divide-gray-50 scrollbar-none">
+                  {loadingConversations && conversations.length === 0 ? (
+                    <div className="py-12 text-xs text-center text-gray-400">
+                      Loading conversations...
+                    </div>
+                  ) : filteredConversations.length > 0 ? (
+                    filteredConversations.map((conv) => {
+                      const convPart = conv.participant;
+                      const uname =
+                        convPart?.username || convPart?.name || "User";
+                      const lastMsg = conv.lastMessage?.text || "Started a chat";
+                      const isLastMsgMine =
+                        (conv.lastMessage?.sender?._id || conv.lastMessage?.sender)?.toString() ===
                         currentUserId?.toString();
-                      const isLatestSent = isMine && index === lastSentMessageIndex;
-
-                      const onlyEmoji = !msg.media && isEmojiOnly(msg.text);
+                      const hasUnread = !isLastMsgMine && (conv.unreadCount || 0) > 0;
+                      const isConvOnline = isOnline(convPart?._id || convPart?.id);
+                      const isConvTyping =
+                        typingUsers[conv._id]?.senderId?.toString() ===
+                        (convPart?._id || convPart?.id)?.toString();
 
                       return (
                         <div
-                          key={msg._id || index}
-                          className={`flex flex-col ${
-                            isMine ? "items-end" : "items-start"
-                          }`}
+                          key={conv._id}
+                          onClick={() => setSelectedChat(conv)}
+                          className="flex items-center justify-between px-3.5 py-3 hover:bg-[#FAFAFA] transition cursor-pointer"
                         >
-                          {onlyEmoji ? (
-                            <div
-                              className={`leading-none select-text py-0.5 px-1 ${
-                                msg.text.trim().length <= 4 ? "text-4xl py-1" : "text-3xl"
-                              }`}
-                            >
-                              {msg.text}
-                            </div>
-                          ) : (
-                            <div
-                              className={`px-3.5 py-2 text-xs leading-relaxed max-w-[80%] break-words shadow-2xs ${
-                                isMine
-                                  ? "bg-gradient-to-r from-[#7000FF] via-[#A800E0] to-[#E1306C] text-white rounded-[18px] rounded-br-[3px]"
-                                  : "bg-[#EFEFEF] text-gray-900 rounded-[18px] rounded-bl-[3px]"
-                              }`}
-                            >
-                              {msg.media && (
-                                <img
-                                  src={msg.media}
-                                  alt="Attachment"
-                                  className="object-cover mb-1 rounded-lg max-h-36"
+                          <div className="flex items-center flex-1 min-w-0 space-x-3">
+                            {/* Avatar with Online Green Dot */}
+                            <div className="relative flex-shrink-0 w-12 h-12">
+                              <div className="w-full h-full overflow-hidden rounded-full">
+                                <Avatar
+                                  src={convPart?.profilePic}
+                                  alt={uname}
+                                  gender={convPart?.gender}
+                                  username={uname}
+                                  className="object-cover w-full h-full rounded-full"
+                                />
+                              </div>
+                              {isConvOnline && (
+                                <span
+                                  className="absolute bottom-0 right-0 w-3 h-3 bg-[#10B981] border-2 border-white rounded-full shadow-xs ring-1 ring-black/5"
+                                  title="Active now"
                                 />
                               )}
-                              {msg.text && (
-                                <p className="whitespace-pre-wrap">
-                                  {renderMessageContent(msg.text, isMine)}
-                                </p>
-                              )}
                             </div>
-                          )}
-                          <div className="text-[9px] text-gray-400 mt-0.5 px-1 flex items-center space-x-1">
-                            <span>{formatTimeAgo(msg.createdAt)}</span>
-                            {isLatestSent && msg.seen && (
-                              <span className="ml-1 font-medium text-gray-500">
-                                • Seen
+
+                            <div className="flex flex-col flex-1 min-w-0 leading-snug">
+                              <span
+                                className={`text-xs truncate ${
+                                  hasUnread
+                                    ? "font-bold text-gray-900"
+                                    : "font-semibold text-gray-800"
+                                }`}
+                              >
+                                {uname}
                               </span>
-                            )}
+                              <div className="flex items-center space-x-1 mt-0.5">
+                                {isConvTyping ? (
+                                  <span className="text-[11px] text-[#0095F6] font-semibold flex items-center space-x-1 animate-pulse">
+                                    <span>Typing...</span>
+                                  </span>
+                                ) : (
+                                  <>
+                                    <span
+                                      className={`text-[11px] truncate max-w-[150px] ${
+                                        hasUnread
+                                          ? "font-bold text-black"
+                                          : "text-gray-500"
+                                      }`}
+                                    >
+                                      {lastMsg}
+                                    </span>
+                                    <span className="text-[10px] text-gray-400 flex-shrink-0">
+                                      • {formatTimeAgo(conv.updatedAt || conv.createdAt)}
+                                    </span>
+                                  </>
+                                )}
+                              </div>
+                            </div>
                           </div>
+
+                          {hasUnread && (
+                            <div className="w-2 h-2 rounded-full bg-[#0095F6] ml-2 flex-shrink-0" />
+                          )}
                         </div>
                       );
-                    });
-                  })()
-                ) : (
-                  <div className="py-8 text-xs text-center text-gray-400">
-                    No messages yet. Say hello!
-                  </div>
-                )}
-                {/* Live Typing Indicator */}
-                {typingUsers[selectedChat?._id]?.senderId?.toString() ===
-                  (participant?._id || participant?.id)?.toString() && (
-                  <div className="flex items-center space-x-1.5 py-1 animate-in fade-in duration-150">
-                    <div className="bg-[#EFEFEF] px-3 py-1.5 rounded-full flex items-center space-x-1">
-                      <span className="w-1 h-1 bg-gray-500 rounded-full animate-bounce [animation-delay:-0.3s]" />
-                      <span className="w-1 h-1 bg-gray-500 rounded-full animate-bounce [animation-delay:-0.15s]" />
-                      <span className="w-1 h-1 bg-gray-500 rounded-full animate-bounce" />
-                    </div>
-                    <span className="text-[10px] text-gray-400 italic">typing...</span>
-                  </div>
-                )}
-                <div ref={messagesEndRef} />
-              </div>
-
-              {/* Preview Bar */}
-              {filePreview && (
-                <div className="px-3 py-1.5 bg-gray-50 border-t border-gray-200 flex items-center justify-between">
-                  <div className="flex items-center space-x-2">
-                    <img
-                      src={filePreview}
-                      alt="Preview"
-                      className="object-cover w-8 h-8 rounded-md"
-                    />
-                    <span className="text-xs text-gray-600 truncate max-w-[160px]">
-                      {selectedFile?.name}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleRemoveFile}
-                    className="text-gray-400 hover:text-black"
-                  >
-                    <IoClose className="text-base" />
-                  </button>
-                </div>
-              )}
-
-              {/* Message Input Pill Form */}
-              <div className="p-3 bg-white border-t border-gray-100">
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    handleSendMessage();
-                  }}
-                  className="relative border border-[#DBDBDB] rounded-full px-3 py-1.5 flex items-center space-x-2 focus-within:border-gray-400 transition"
-                >
-                  <button
-                    type="button"
-                    data-emoji-trigger="true"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setShowEmoji((prev) => !prev);
-                    }}
-                    className="text-xl text-gray-800 cursor-pointer hover:text-black"
-                    title="Emoji"
-                    aria-label="Add emoji"
-                  >
-                    <BsEmojiSmile />
-                  </button>
-
-                  <input
-                    ref={inputRef}
-                    type="text"
-                    value={messageText}
-                    onChange={handleInputChange}
-                    placeholder="Message..."
-                    className="flex-1 text-xs text-gray-900 placeholder-gray-500 bg-transparent outline-none"
-                  />
-
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/*,video/*"
-                    onChange={handleFileChange}
-                    className="hidden"
-                  />
-
-                  {messageText.trim() || selectedFile ? (
-                    <button
-                      type="submit"
-                      disabled={sendingMessage}
-                      className="text-[#0095F6] hover:text-[#1877F2] font-semibold text-xs px-1 cursor-pointer"
-                    >
-                      Send
-                    </button>
+                    })
                   ) : (
-                    <div className="flex items-center space-x-2 text-gray-700">
-                      <button
-                        type="button"
-                        onClick={() => fileInputRef.current?.click()}
-                        className="text-xl cursor-pointer hover:text-black"
-                        title="Photo"
-                      >
-                        <IoImageOutline />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleSendHeart}
-                        className="text-xl cursor-pointer hover:text-red-500"
-                        title="Heart"
-                      >
-                        <IoHeartOutline />
-                      </button>
+                    <div className="py-16 text-xs text-center text-gray-400">
+                      {searchQuery ? "No chats found" : "No messages yet"}
                     </div>
                   )}
-
-                  <EmojiDrawer
-                    isOpen={showEmoji}
-                    onClose={() => setShowEmoji(false)}
-                    onEmojiSelect={(emoji) => {
-                      setMessageText((prev) => prev + emoji);
-                      inputRef.current?.focus();
-                    }}
-                    position="top-left"
-                    width={260}
-                    height={280}
-                  />
-                </form>
-              </div>
-            </div>
-          ) : (
-            /* VIEW 2: Conversation List View Inside Dock */
-            <div className="flex flex-col flex-1 h-full overflow-hidden bg-white">
-              {/* Header */}
-              <div className="flex items-center justify-between px-4 py-3 bg-white border-b border-gray-200">
-                <div className="flex items-center space-x-1.5 cursor-pointer">
-                  <h3 className="text-sm font-bold text-gray-900 truncate">
-                    {signedUser?.username || "messages"}
-                  </h3>
-                  <IoChevronDown className="text-xs text-gray-600" />
-                </div>
-
-                <div className="flex items-center space-x-1 text-gray-700">
-                  <button
-                    type="button"
-                    onClick={() => setShowNewChat(true)}
-                    className="p-1.5 hover:text-black rounded-full hover:bg-gray-100 transition cursor-pointer"
-                    title="New Message"
-                  >
-                    <RiEditBoxLine className="text-xl" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigate("/messages");
-                      setIsExpanded(false);
-                    }}
-                    className="p-1.5 text-gray-700 hover:text-black rounded-lg hover:bg-gray-100 transition cursor-pointer"
-                    title="Open in full screen"
-                  >
-                    <FiMaximize2 className="text-[17px]" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsExpanded(false)}
-                    className="p-1.5 text-gray-700 hover:text-black rounded-lg hover:bg-gray-100 transition cursor-pointer"
-                    title="Minimize"
-                  >
-                    <IoChevronDown className="text-xl" />
-                  </button>
                 </div>
               </div>
+            )}
 
-              {/* Search Bar */}
-              <div className="px-3.5 py-2.5 border-b border-gray-100">
-                <div className="flex items-center bg-[#EFEFEF] rounded-xl px-3 py-1.5 text-gray-500">
-                  <IoSearchOutline className="flex-shrink-0 mr-2 text-sm" />
-                  <input
-                    type="text"
-                    placeholder="Search"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full text-xs text-gray-900 placeholder-gray-500 bg-transparent outline-none"
-                  />
-                  {searchQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchQuery("")}
-                      className="text-gray-400 hover:text-black"
-                    >
-                      <IoClose className="text-xs" />
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* Conversations Feed */}
-              <div className="flex-1 overflow-y-auto divide-y divide-gray-50 scrollbar-none">
-                {loadingConversations && conversations.length === 0 ? (
-                  <div className="py-12 text-xs text-center text-gray-400">
-                    Loading conversations...
-                  </div>
-                ) : filteredConversations.length > 0 ? (
-                  filteredConversations.map((conv) => {
-                    const convPart = conv.participant;
-                    const uname =
-                      convPart?.username || convPart?.name || "User";
-                    const lastMsg = conv.lastMessage?.text || "Started a chat";
-                    const isLastMsgMine =
-                      (conv.lastMessage?.sender?._id || conv.lastMessage?.sender)?.toString() ===
-                      currentUserId?.toString();
-                    const hasUnread = !isLastMsgMine && (conv.unreadCount || 0) > 0;
-                    const isConvOnline = isOnline(convPart?._id || convPart?.id);
-                    const isConvTyping =
-                      typingUsers[conv._id]?.senderId?.toString() ===
-                      (convPart?._id || convPart?.id)?.toString();
-
-                    return (
-                      <div
-                        key={conv._id}
-                        onClick={() => setSelectedChat(conv)}
-                        className="flex items-center justify-between px-3.5 py-3 hover:bg-[#FAFAFA] transition cursor-pointer"
-                      >
-                        <div className="flex items-center flex-1 min-w-0 space-x-3">
-                          {/* Avatar with Online Green Dot */}
-                          <div className="relative flex-shrink-0 w-12 h-12">
-                            <div className="w-full h-full overflow-hidden rounded-full">
-                              <Avatar
-                                src={convPart?.profilePic}
-                                alt={uname}
-                                gender={convPart?.gender}
-                                username={uname}
-                                className="object-cover w-full h-full rounded-full"
-                              />
-                            </div>
-                            {isConvOnline && (
-                              <span
-                                className="absolute bottom-0 right-0 w-3 h-3 bg-[#10B981] border-2 border-white rounded-full shadow-xs ring-1 ring-black/5"
-                                title="Active now"
-                              />
-                            )}
-                          </div>
-
-                          <div className="flex flex-col flex-1 min-w-0 leading-snug">
-                            <span
-                              className={`text-xs truncate ${
-                                hasUnread
-                                  ? "font-bold text-gray-900"
-                                  : "font-semibold text-gray-800"
-                              }`}
-                            >
-                              {uname}
-                            </span>
-                            <div className="flex items-center space-x-1 mt-0.5">
-                              {isConvTyping ? (
-                                <span className="text-[11px] text-[#0095F6] font-semibold flex items-center space-x-1 animate-pulse">
-                                  <span>Typing...</span>
-                                </span>
-                              ) : (
-                                <>
-                                  <span
-                                    className={`text-[11px] truncate max-w-[150px] ${
-                                      hasUnread
-                                        ? "font-bold text-black"
-                                        : "text-gray-500"
-                                    }`}
-                                  >
-                                    {lastMsg}
-                                  </span>
-                                  <span className="text-[10px] text-gray-400 flex-shrink-0">
-                                    • {formatTimeAgo(conv.updatedAt || conv.createdAt)}
-                                  </span>
-                                </>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-
-                        {hasUnread && (
-                          <div className="w-2 h-2 rounded-full bg-[#0095F6] ml-2 flex-shrink-0" />
-                        )}
-                      </div>
-                    );
-                  })
-                ) : (
-                  <div className="py-16 text-xs text-center text-gray-400">
-                    {searchQuery ? "No chats found" : "No messages yet"}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* New Chat Search Overlay Dialog */}
-          {showNewChat && (
-            <div className="absolute inset-0 z-50 flex flex-col duration-150 bg-white animate-in fade-in">
-              <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
-                <h4 className="text-xs font-bold text-gray-900">New message</h4>
-                <button
-                  type="button"
-                  onClick={() => setShowNewChat(false)}
-                  className="p-1 text-gray-500 hover:text-black"
-                >
-                  <IoClose className="text-xl" />
-                </button>
-              </div>
-
-              <div className="p-3 border-b border-gray-100">
-                <input
-                  type="text"
-                  placeholder="Search users..."
-                  value={userSearchQuery}
-                  onChange={(e) => setUserSearchQuery(e.target.value)}
-                  className="w-full bg-[#EFEFEF] rounded-lg px-3 py-1.5 text-xs text-gray-900 outline-none"
-                  autoFocus
-                />
-              </div>
-
-              <div className="flex-1 p-2 space-y-1 overflow-y-auto divide-y divide-gray-50">
-                {searchLoading ? (
-                  <div className="py-8 text-xs text-center text-gray-400">
-                    Searching...
-                  </div>
-                ) : userSearchResults.length > 0 ? (
-                  userSearchResults.map((u) => {
-                    const uname = u.username || u.name || "user";
-                    return (
-                      <div
-                        key={u._id}
-                        onClick={() => handleSelectUserToChat(u)}
-                        className="flex items-center justify-between p-2.5 rounded-xl hover:bg-gray-50 transition cursor-pointer"
-                      >
-                        <div className="flex items-center space-x-2.5">
-                          <Avatar
-                            src={u.profilePic}
-                            alt={uname}
-                            gender={u.gender}
-                            username={uname}
-                            className="object-cover rounded-full w-9 h-9"
-                          />
-                          <span className="text-xs font-semibold text-gray-900">
-                            {uname}
-                          </span>
-                        </div>
-                        <span className="text-[#0095F6] text-xs font-semibold">
-                          Chat
-                        </span>
-                      </div>
-                    );
-                  })
-                ) : (
-                  <div className="py-12 text-xs text-center text-gray-400">
-                    {userSearchQuery ? "No user found" : "Type a username"}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-      </>
-    )}
+            {/* New Chat Modal */}
+            {showNewChat && (
+              <NewChatModal
+                onClose={() => setShowNewChat(false)}
+                onSelectUser={handleSelectUserToChat}
+              />
+            )}
+          </div>
+        </>
+      )}
 
       {/* Story Viewer Modal */}
       {activeStoryGroup && (

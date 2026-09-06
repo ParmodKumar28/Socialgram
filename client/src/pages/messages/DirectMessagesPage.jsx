@@ -4,21 +4,19 @@ import { useSearchParams, useParams, Link, useNavigate } from "react-router-dom"
 import {
   IoPaperPlaneOutline,
   IoSearchOutline,
-  IoImageOutline,
   IoClose,
   IoInformationCircleOutline,
   IoChevronBack,
   IoChevronDown,
-  IoTrashOutline,
-  IoHeartOutline,
   IoCallOutline,
   IoVideocamOutline,
 } from "react-icons/io5";
 import { RiEditBoxLine } from "react-icons/ri";
-import { BsEmojiSmile } from "react-icons/bs";
 import Avatar from "../../components/common/Avatar";
-import EmojiDrawer from "../../components/common/EmojiDrawer";
 import StoryViewerModal from "../../components/story/StoryViewerModal";
+import NewChatModal from "../../components/chat/NewChatModal";
+import ChatMessagesList from "../../components/chat/ChatMessagesList";
+import ChatInputBar from "../../components/chat/ChatInputBar";
 import { usersSelector } from "../../redux/slices/usersSlice";
 import { useSocket } from "../../context/SocketContext";
 import {
@@ -32,52 +30,8 @@ import {
   chatSelector,
 } from "../../redux/slices/chatSlice";
 import { storiesSelector } from "../../redux/slices/storiesSlice";
-import { userService } from "../../services";
 import { formatTimeAgo } from "../../utils";
 import toast from "react-hot-toast";
-
-// Helper to check if message contains only emojis
-function isEmojiOnly(text) {
-  if (!text || typeof text !== "string") return false;
-  const trimmed = text.trim();
-  if (!trimmed) return false;
-  const nonEmoji = trimmed.replace(
-    /(\p{Extended_Pictographic}|\p{Emoji_Presentation}|\p{Emoji_Modifier}|\p{Emoji_Component}|\uFE0F|\u200D|\s)/gu,
-    ""
-  );
-  return nonEmoji.length === 0;
-}
-
-// Helper to render message text with clickable URLs
-function renderMessageContent(text, isMine) {
-  if (!text) return null;
-
-  const urlRegex = /(https?:\/\/[^\s]+|www\.[^\s]+)/gi;
-  const parts = text.split(urlRegex);
-
-  return parts.map((part, index) => {
-    if (part.match(urlRegex)) {
-      const href = part.startsWith("http") ? part : `https://${part}`;
-      return (
-        <a
-          key={index}
-          href={href}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={(e) => e.stopPropagation()}
-          className={`underline break-all font-medium transition ${
-            isMine
-              ? "text-white underline hover:text-white/80"
-              : "text-[#0095F6] hover:text-[#1877F2]"
-          }`}
-        >
-          {part}
-        </a>
-      );
-    }
-    return part;
-  });
-}
 
 export function DirectMessagesPage() {
   const dispatch = useDispatch();
@@ -473,7 +427,8 @@ export function DirectMessagesPage() {
               <button
                 type="button"
                 onClick={() => setSearchQuery("")}
-                className="text-gray-400 hover:text-gray-700"
+                className="text-gray-400 hover:text-gray-700 cursor-pointer"
+                aria-label="Clear search"
               >
                 <IoClose className="text-sm" />
               </button>
@@ -711,6 +666,7 @@ export function DirectMessagesPage() {
                   onClick={() => toast("Audio calling coming soon!", { icon: "📞" })}
                   className="p-2 hover:text-gray-500 rounded-full transition cursor-pointer"
                   title="Audio call"
+                  aria-label="Audio call"
                 >
                   <IoCallOutline className="text-2xl" />
                 </button>
@@ -719,6 +675,7 @@ export function DirectMessagesPage() {
                   onClick={() => toast("Video calling coming soon!", { icon: "📹" })}
                   className="p-2 hover:text-gray-500 rounded-full transition cursor-pointer"
                   title="Video call"
+                  aria-label="Video call"
                 >
                   <IoVideocamOutline className="text-2xl" />
                 </button>
@@ -726,279 +683,45 @@ export function DirectMessagesPage() {
                   to={`/profile/${activeParticipant?._id || ""}`}
                   className="p-2 hover:text-gray-500 rounded-full transition"
                   title="Details"
+                  aria-label="Details"
                 >
                   <IoInformationCircleOutline className="text-2xl" />
                 </Link>
               </div>
             </div>
 
-            {/* Messages Feed Stream */}
-            <div
-              ref={messagesContainerRef}
-              onScroll={handleScroll}
-              className="flex-1 overflow-y-auto px-5 py-4 space-y-3 bg-white scrollbar-none flex flex-col"
-            >
-              {/* Profile Card Banner at top of chat */}
-              <div className="py-8 flex flex-col items-center text-center border-b border-gray-100 mb-4">
-                <div className="w-24 h-24 rounded-full overflow-hidden mb-3">
-                  <Avatar
-                    src={activeParticipant?.profilePic}
-                    alt={activeUsername}
-                    gender={activeParticipant?.gender}
-                    username={activeUsername}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <h3 className="font-bold text-lg text-gray-900">
-                  {activeParticipant?.name || activeUsername}
-                </h3>
-                <p className="text-xs text-gray-500 mt-0.5">
-                  {activeUsername} • Socialgram
-                </p>
-                <Link
-                  to={`/profile/${activeParticipant?._id || ""}`}
-                  className="mt-4 bg-[#EFEFEF] hover:bg-[#DBDBDB] text-gray-900 font-semibold text-xs px-4 py-1.5 rounded-lg transition"
-                >
-                  View profile
-                </Link>
-              </div>
+            {/* Messages Feed Stream Component */}
+            <ChatMessagesList
+              messages={messages}
+              currentUserId={currentUserId}
+              loadingMessages={loadingMessages}
+              activeParticipant={activeParticipant}
+              activeUsername={activeUsername}
+              activeConversationId={activeConversation?._id}
+              typingUsers={typingUsers}
+              onUnsendMessage={handleUnsendMessage}
+              messagesContainerRef={messagesContainerRef}
+              messagesEndRef={messagesEndRef}
+              handleScroll={handleScroll}
+            />
 
-              {loadingMessages && messages.length === 0 ? (
-                <div className="py-12 text-center text-xs text-gray-400">
-                  Loading conversation history...
-                </div>
-              ) : messages.length > 0 ? (
-                (() => {
-                  const lastSentMessageIndex = messages
-                    .map((m) => (m.sender?._id || m.sender)?.toString())
-                    .lastIndexOf(currentUserId?.toString());
-
-                  return messages.map((msg, index) => {
-                    const isMine =
-                      (msg.sender?._id || msg.sender)?.toString() ===
-                      currentUserId?.toString();
-                    const isLatestSent = isMine && index === lastSentMessageIndex;
-
-                    const onlyEmoji = !msg.media && isEmojiOnly(msg.text);
-
-                    return (
-                      <div
-                        key={msg._id || index}
-                        className={`flex flex-col group ${
-                          isMine ? "items-end" : "items-start"
-                        }`}
-                      >
-                        <div
-                          className={`relative flex items-center space-x-1.5 max-w-[80%] sm:max-w-[65%] ${
-                            isMine ? "flex-row-reverse space-x-reverse" : "flex-row"
-                          }`}
-                        >
-                          {onlyEmoji ? (
-                            /* Standalone Emojis - No Bubble Background */
-                            <div
-                              className={`leading-none select-text py-1 px-1 ${
-                                msg.text.trim().length <= 4 ? "text-5xl py-1.5" : "text-4xl"
-                              }`}
-                            >
-                              {msg.text}
-                            </div>
-                          ) : (
-                            /* Message Bubble with Official Instagram Styling */
-                            <div
-                              className={`px-4 py-2.5 text-sm leading-relaxed break-words shadow-2xs ${
-                                isMine
-                                  ? "bg-gradient-to-r from-[#7000FF] via-[#A800E0] to-[#E1306C] text-white rounded-[22px] rounded-br-[4px]"
-                                  : "bg-[#EFEFEF] text-gray-900 rounded-[22px] rounded-bl-[4px]"
-                              }`}
-                            >
-                              {/* Media preview */}
-                              {msg.media && (
-                                <div className="mb-2 rounded-xl overflow-hidden max-w-[280px]">
-                                  {msg.mediaType === "video" ? (
-                                    <video
-                                      src={msg.media}
-                                      controls
-                                      className="w-full rounded-xl object-cover"
-                                    />
-                                  ) : (
-                                    <img
-                                      src={msg.media}
-                                      alt="Attachment"
-                                      className="w-full rounded-xl object-cover"
-                                    />
-                                  )}
-                                </div>
-                              )}
-
-                              {msg.text && (
-                                <p className="whitespace-pre-wrap">
-                                  {renderMessageContent(msg.text, isMine)}
-                                </p>
-                              )}
-                            </div>
-                          )}
-
-                        {/* Unsend Action on hover for My Messages */}
-                        {isMine && (
-                          <button
-                            type="button"
-                            onClick={() => handleUnsendMessage(msg._id)}
-                            className="text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition p-1 cursor-pointer"
-                            title="Unsend message"
-                          >
-                            <IoTrashOutline className="text-base" />
-                          </button>
-                        )}
-                      </div>
-
-                      {/* Timestamp & Read Receipt */}
-                      <div
-                        className={`text-[10px] text-gray-400 mt-1 flex items-center space-x-1 ${
-                          isMine ? "pr-1" : "pl-1"
-                        }`}
-                      >
-                        <span>{formatTimeAgo(msg.createdAt)}</span>
-                        {isLatestSent && msg.seen && (
-                          <span className="text-gray-500 font-medium ml-1">
-                            • Seen
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  );
-                });
-                })()
-              ) : (
-                <div className="py-12 text-center text-xs text-gray-400">
-                  No messages yet. Send a message to start chatting!
-                </div>
-              )}
-              {/* Live Typing Indicator */}
-              {typingUsers[activeConversation?._id]?.senderId?.toString() ===
-                (activeParticipant?._id || activeParticipant?.id)?.toString() && (
-                <div className="flex items-center space-x-2 py-1 animate-in fade-in duration-150">
-                  <div className="bg-[#EFEFEF] px-3.5 py-2 rounded-full flex items-center space-x-1">
-                    <span className="w-1.5 h-1.5 bg-gray-500 rounded-full animate-bounce [animation-delay:-0.3s]" />
-                    <span className="w-1.5 h-1.5 bg-gray-500 rounded-full animate-bounce [animation-delay:-0.15s]" />
-                    <span className="w-1.5 h-1.5 bg-gray-500 rounded-full animate-bounce" />
-                  </div>
-                  <span className="text-[11px] text-gray-400 italic">typing...</span>
-                </div>
-              )}
-              <div ref={messagesEndRef} />
-            </div>
-
-            {/* Media Attachment Live Preview Bar */}
-            {filePreview && (
-              <div className="px-5 py-2 bg-gray-50 border-t border-gray-200 flex items-center justify-between">
-                <div className="flex items-center space-x-3">
-                  <img
-                    src={filePreview}
-                    alt="Preview"
-                    className="w-12 h-12 object-cover rounded-lg border border-gray-200"
-                  />
-                  <span className="text-xs text-gray-600 truncate max-w-[200px]">
-                    {selectedFile?.name}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleRemoveFile}
-                  className="text-gray-400 hover:text-gray-700 p-1"
-                >
-                  <IoClose className="text-lg" />
-                </button>
-              </div>
-            )}
-
-            {/* Instagram Rounded-Pill Message Input Bar */}
-            <div className="p-2 sm:p-3.5 pb-3 sm:pb-3.5 bg-white border-t border-gray-100 flex-shrink-0 z-20">
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  handleSendMessage();
-                }}
-                className="relative border border-[#DBDBDB] rounded-full px-3 sm:px-4 py-1.5 sm:py-2.5 flex items-center space-x-2 sm:space-x-3 focus-within:border-gray-400 transition min-h-[44px]"
-              >
-                {/* Emoji Picker Button */}
-                <button
-                  type="button"
-                  data-emoji-trigger="true"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setShowEmoji((prev) => !prev);
-                  }}
-                  className="text-gray-800 hover:text-black text-2xl cursor-pointer transition active:scale-90 flex-shrink-0"
-                  title="Add emoji"
-                  aria-label="Add emoji"
-                >
-                  <BsEmojiSmile />
-                </button>
-
-                {/* Message Text Input */}
-                <input
-                  ref={messageInputRef}
-                  type="text"
-                  value={messageText}
-                  onChange={handleInputChange}
-                  placeholder="Message..."
-                  className="flex-1 bg-transparent text-sm text-gray-900 outline-none placeholder-gray-500"
-                />
-
-                {/* Media File Attachment Button */}
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*,video/*"
-                  onChange={handleFileChange}
-                  className="hidden"
-                />
-
-                {messageText.trim() || selectedFile ? (
-                  /* Send Button */
-                  <button
-                    type="submit"
-                    disabled={sendingMessage}
-                    className="text-[#0095F6] hover:text-[#1877F2] font-semibold text-sm cursor-pointer transition disabled:opacity-50 flex-shrink-0 px-1"
-                  >
-                    {sendingMessage ? "..." : "Send"}
-                  </button>
-                ) : (
-                  /* Photo & Instant Heart Buttons when empty */
-                  <div className="flex items-center space-x-3 flex-shrink-0 text-gray-800">
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="hover:text-black text-2xl cursor-pointer transition active:scale-90"
-                      title="Attach photo or video"
-                    >
-                      <IoImageOutline />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleSendHeart}
-                      className="hover:text-red-500 text-2xl cursor-pointer transition active:scale-125"
-                      title="Send heart"
-                    >
-                      <IoHeartOutline />
-                    </button>
-                  </div>
-                )}
-
-                {/* Emoji Drawer */}
-                <EmojiDrawer
-                  isOpen={showEmoji}
-                  onClose={() => setShowEmoji(false)}
-                  onEmojiSelect={(emoji) => {
-                    setMessageText((prev) => prev + emoji);
-                    messageInputRef.current?.focus();
-                  }}
-                  position="top-left"
-                  width={300}
-                  height={340}
-                />
-              </form>
-            </div>
+            {/* Message Input Bar Component */}
+            <ChatInputBar
+              messageText={messageText}
+              setMessageText={setMessageText}
+              handleInputChange={handleInputChange}
+              handleSendMessage={handleSendMessage}
+              handleSendHeart={handleSendHeart}
+              selectedFile={selectedFile}
+              filePreview={filePreview}
+              handleFileChange={handleFileChange}
+              handleRemoveFile={handleRemoveFile}
+              sendingMessage={sendingMessage}
+              showEmoji={showEmoji}
+              setShowEmoji={setShowEmoji}
+              messageInputRef={messageInputRef}
+              fileInputRef={fileInputRef}
+            />
           </div>
         ) : (
           /* Empty State: No Chat Selected (Matching Official Instagram Direct) */
@@ -1052,133 +775,6 @@ export function DirectMessagesPage() {
           onClose={() => setActiveStoryGroup(null)}
         />
       )}
-    </div>
-  );
-}
-
-// Sub-component: New Chat User Picker Modal (Instagram style)
-function NewChatModal({ onClose, onSelectUser }) {
-  const [query, setQuery] = useState("");
-  const [results, setResults] = useState([]);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (!query.trim()) {
-      setLoading(true);
-      userService
-        .getSuggestedUsers()
-        .then((res) => {
-          setResults(res.data?.users || res.data || []);
-        })
-        .catch((err) => console.error("Suggested users error:", err))
-        .finally(() => setLoading(false));
-      return;
-    }
-
-    const timer = setTimeout(async () => {
-      setLoading(true);
-      try {
-        const res = await userService.searchUsers(query.trim());
-        setResults(res.data?.users || res.data || []);
-      } catch (err) {
-        console.error("Search users error:", err);
-      } finally {
-        setLoading(false);
-      }
-    }, 250);
-
-    return () => clearTimeout(timer);
-  }, [query]);
-
-  return (
-    <div
-      className="fixed inset-0 bg-black/65 z-50 flex items-center justify-center p-4 backdrop-blur-xs animate-in fade-in duration-150"
-      onClick={onClose}
-    >
-      <div
-        className="bg-white rounded-2xl shadow-2xl border border-gray-100 w-full max-w-[420px] max-h-[80vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-150"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-          <div className="w-6" />
-          <h3 className="font-bold text-base text-gray-900">New message</h3>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-gray-500 hover:text-black p-1"
-          >
-            <IoClose className="text-2xl" />
-          </button>
-        </div>
-
-        {/* To Search Input */}
-        <div className="flex items-center px-5 py-3.5 border-b border-gray-100 space-x-3">
-          <span className="font-bold text-sm text-gray-900">To:</span>
-          <input
-            type="text"
-            placeholder="Search..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="w-full text-sm text-gray-900 outline-none placeholder-gray-400"
-            autoFocus
-          />
-        </div>
-
-        {/* User Search Results */}
-        <div className="flex-1 overflow-y-auto p-2 space-y-1 divide-y divide-gray-50 max-h-[50vh]">
-          {loading ? (
-            <div className="py-12 text-center text-xs text-gray-400">
-              Searching...
-            </div>
-          ) : results.length > 0 ? (
-            results.map((u) => {
-              const uname = u.username || u.name || "user";
-              return (
-                <div
-                  key={u._id}
-                  onClick={() => onSelectUser(u)}
-                  className="flex items-center justify-between p-3 rounded-xl hover:bg-gray-50 transition cursor-pointer"
-                >
-                  <div className="flex items-center space-x-3.5">
-                    <Avatar
-                      src={u.profilePic}
-                      alt={uname}
-                      gender={u.gender}
-                      username={uname}
-                      className="w-11 h-11 rounded-full object-cover"
-                    />
-                    <div className="flex flex-col">
-                      <span className="text-sm font-semibold text-gray-900 truncate">
-                        {uname}
-                      </span>
-                      {u.name && (
-                        <span className="text-xs text-gray-400 truncate">
-                          {u.name}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="bg-[#0095F6] hover:bg-[#1877F2] text-white text-xs font-semibold px-4 py-1.5 rounded-lg transition shadow-2xs"
-                  >
-                    Chat
-                  </button>
-                </div>
-              );
-            })
-          ) : query ? (
-            <div className="py-12 text-center text-xs text-gray-400">
-              No account found.
-            </div>
-          ) : (
-            <div className="py-12 text-center text-xs text-gray-400">
-              No account selected.
-            </div>
-          )}
-        </div>
-      </div>
     </div>
   );
 }
