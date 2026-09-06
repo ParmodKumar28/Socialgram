@@ -112,7 +112,7 @@ const storiesSlice = createSlice({
       .addCase(createStoryAsync.pending, (state) => {
         state.creating = true;
       })
-      .addCase(createStoryAsync.fulfilled, (state, action) => {
+      .addCase(createStoryAsync.fulfilled, (state) => {
         state.creating = false;
         toast.success("Story added to your sequence!");
       })
@@ -133,7 +133,7 @@ const storiesSlice = createSlice({
       })
 
       // Reply Story
-      .addCase(replyStoryAsync.fulfilled, (state, action) => {
+      .addCase(replyStoryAsync.fulfilled, () => {
         toast.success("Reply sent to story author!");
       })
 

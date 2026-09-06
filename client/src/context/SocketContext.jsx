@@ -32,7 +32,7 @@ const SocketContext = createContext(null);
 
 export function SocketProvider({ children }) {
   const dispatch = useDispatch();
-  const { userId, signedUser } = useSelector(usersSelector);
+  const { userId } = useSelector(usersSelector);
   const { activeConversation, onlineUsers = [], typingUsers = {} } =
     useSelector(chatSelector);
 

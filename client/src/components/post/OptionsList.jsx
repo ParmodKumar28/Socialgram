@@ -23,7 +23,6 @@ export function OptionsList({ isAuthor, post, onDelete, onEdit, onClose }) {
 
   const postUrl = `${window.location.origin}/post/${post?._id || ""}`;
   const authorId = (post?.user?._id || post?.user || "").toString();
-  const authorUsername = post?.user?.username || post?.user?.name || "user";
 
   const isFollowing =
     following.some(

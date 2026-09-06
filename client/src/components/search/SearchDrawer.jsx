@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { IoSearchOutline, IoClose, IoCloseCircle } from "react-icons/io5";
 import Avatar from "../common/Avatar";
 import { userService } from "../../services";

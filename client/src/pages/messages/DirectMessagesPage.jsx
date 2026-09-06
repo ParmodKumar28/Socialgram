@@ -3,7 +3,6 @@ import { useDispatch, useSelector } from "react-redux";
 import { useSearchParams, useParams, Link, useNavigate } from "react-router-dom";
 import {
   IoPaperPlaneOutline,
-  IoPaperPlaneSharp,
   IoSearchOutline,
   IoImageOutline,
   IoClose,
@@ -12,7 +11,6 @@ import {
   IoChevronDown,
   IoTrashOutline,
   IoHeartOutline,
-  IoHeartSharp,
   IoCallOutline,
   IoVideocamOutline,
 } from "react-icons/io5";

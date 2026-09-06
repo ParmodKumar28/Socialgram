@@ -24,7 +24,6 @@ import InstagramVideoPlayer from "./InstagramVideoPlayer";
 import Avatar from "../common/Avatar";
 import CommentList from "./CommentList";
 import LikeList from "./LikeList";
-import StoryViewerModal from "../story/StoryViewerModal";
 import SharePostModal from "./SharePostModal";
 import EmojiDrawer from "../common/EmojiDrawer";
 import toast from "react-hot-toast";

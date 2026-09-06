@@ -13,7 +13,7 @@ import { IoChevronBack, IoChevronForward } from "react-icons/io5";
 export function StoriesList() {
   const dispatch = useDispatch();
   const { signedUser } = useSelector(usersSelector);
-  const { feedStories, loading } = useSelector(storiesSelector);
+  const { feedStories } = useSelector(storiesSelector);
 
   const scrollRef = useRef(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);

@@ -9,7 +9,6 @@ import { usersSelector } from "../../redux/slices/usersSlice";
 import {
   IoClose,
   IoImagesOutline,
-  IoCloudUploadOutline,
   IoSparkles,
 } from "react-icons/io5";
 import { Loader2 } from "lucide-react";

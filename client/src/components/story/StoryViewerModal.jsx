@@ -158,6 +158,17 @@ export function StoryViewerModal({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, handleNextStory, handlePrevStory, onClose]);
 
+  // Sync video play/pause with isPaused and showViewers
+  useEffect(() => {
+    if (videoRef.current) {
+      if (isPaused || showViewers) {
+        videoRef.current.pause();
+      } else {
+        videoRef.current.play().catch(() => {});
+      }
+    }
+  }, [isPaused, showViewers]);
+
   if (!isOpen || !currentStory || !currentGroup) return null;
 
   const handleDeleteCurrentStory = async () => {
@@ -175,17 +186,6 @@ export function StoryViewerModal({
       }
     }
   };
-
-  // Sync video play/pause with isPaused and showViewers
-  useEffect(() => {
-    if (videoRef.current) {
-      if (isPaused || showViewers) {
-        videoRef.current.pause();
-      } else {
-        videoRef.current.play().catch(() => {});
-      }
-    }
-  }, [isPaused, showViewers]);
 
   const handleSendReaction = async () => {
     try {

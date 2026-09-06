@@ -514,7 +514,7 @@ function SingleReelCard({
 
   const lastTapRef = useRef(0);
 
-  const handleVideoClick = (e) => {
+  const handleVideoClick = () => {
     const now = Date.now();
     const DOUBLE_TAP_DELAY = 350;
     if (now - lastTapRef.current < DOUBLE_TAP_DELAY) {
@@ -584,16 +584,6 @@ function SingleReelCard({
       await dispatch(toggleSavePostAsync(reel._id)).unwrap();
     } catch (err) {
       console.error("Save toggle error:", err);
-    }
-  };
-
-  const handleShareReel = () => {
-    const url = `${window.location.origin}/post/${reel._id}`;
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(url);
-      toast.success("Reel link copied to clipboard!");
-    } else {
-      toast.success("Reel link ready to share");
     }
   };
 
@@ -696,7 +686,6 @@ function SingleReelCard({
           className="w-full h-full object-cover cursor-pointer"
           loop
           playsInline
-          webkit-playsinline="true"
           preload="auto"
           muted={isMuted}
           onTimeUpdate={handleTimeUpdate}

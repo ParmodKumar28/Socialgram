@@ -35,7 +35,7 @@ import EmojiDrawer from "../common/EmojiDrawer";
 import StoryViewerModal from "../story/StoryViewerModal";
 import SharePostModal from "./SharePostModal";
 
-export function PostCard({ post, onPostDeleted }) {
+export function PostCard({ post }) {
   const commentInputRef = useRef(null);
   const editTextareaRef = useRef(null);
   const [currentPost, setCurrentPost] = useState(post);

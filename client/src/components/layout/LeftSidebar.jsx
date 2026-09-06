@@ -26,7 +26,6 @@ import { RiAddBoxLine, RiAddBoxFill } from "react-icons/ri";
 import NotificationsDrawer from "../notifications/NotificationsDrawer";
 import CreatePostModal from "../post/CreatePostModal";
 import CreateStoryModal from "../story/CreateStoryModal";
-import toast from "react-hot-toast";
 
 export function LeftSidebar() {
   const [isHovered, setIsHovered] = useState(false);

@@ -10,7 +10,6 @@ import {
   IoFilmSharp,
   IoImagesOutline,
 } from "react-icons/io5";
-import { RiAddBoxLine, RiAddBoxFill } from "react-icons/ri";
 import CreatePostModal from "../post/CreatePostModal";
 import CreateStoryModal from "../story/CreateStoryModal";
 import Avatar from "../common/Avatar";

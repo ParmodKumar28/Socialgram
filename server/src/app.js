@@ -137,7 +137,6 @@ app.use("/api/comment", commentsRouter);
 app.use("/api/follower", followersRouter);
 // Story routes
 app.use("/api/story", storyRouter);
-app.use("/api/stories", storyRouter);
 // Chat routes
 app.use("/api/chat", chatRouter);
 

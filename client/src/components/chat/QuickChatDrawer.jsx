@@ -2,8 +2,6 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  IoPaperPlaneOutline,
-  IoPaperPlaneSharp,
   IoClose,
   IoChevronBack,
   IoChevronDown,
@@ -29,11 +27,9 @@ import {
   setActiveConversation,
   chatSelector,
 } from "../../redux/slices/chatSlice";
-import { storiesSelector } from "../../redux/slices/storiesSlice";
 import { useSocket } from "../../context/SocketContext";
 import { userService } from "../../services";
 import { formatTimeAgo } from "../../utils";
-import toast from "react-hot-toast";
 
 // Helper to check if message contains only emojis
 function isEmojiOnly(text) {
@@ -177,7 +173,6 @@ export function QuickChatDrawer() {
     loadingMessages,
     sendingMessage,
   } = useSelector(chatSelector);
-  const { feedStories = [] } = useSelector(storiesSelector);
 
   const [isExpanded, setIsExpanded] = useState(false);
   const [selectedChat, setSelectedChat] = useState(null);
@@ -477,22 +472,22 @@ export function QuickChatDrawer() {
               )}
             </div>
 
-            <span className="font-bold text-xs sm:text-sm text-gray-900 tracking-tight">
+            <span className="text-xs font-bold tracking-tight text-gray-900 sm:text-sm">
               Messages
             </span>
 
             {/* User Avatar + subtle Chevron */}
             <div className="flex items-center space-x-1.5 pl-1 border-l border-gray-200/80">
-              <div className="w-6 h-6 rounded-full overflow-hidden border border-gray-200">
+              <div className="w-6 h-6 overflow-hidden border border-gray-200 rounded-full">
                 <Avatar
                   src={signedUser?.profilePic}
                   alt={signedUser?.username}
                   gender={signedUser?.gender}
                   username={signedUser?.username}
-                  className="w-full h-full object-cover"
+                  className="object-cover w-full h-full"
                 />
               </div>
-              <IoChevronUp className="text-xs text-gray-400 group-hover:text-black transition" />
+              <IoChevronUp className="text-xs text-gray-400 transition group-hover:text-black" />
             </div>
           </div>
         </>
@@ -512,26 +507,26 @@ export function QuickChatDrawer() {
           <div className="flex fixed bottom-0 right-0 sm:right-10 z-[60] w-full sm:w-[380px] h-[85vh] sm:h-[520px] max-h-[85vh] bg-white rounded-t-2xl sm:rounded-t-2xl shadow-[0_-8px_32px_rgba(0,0,0,0.18)] border border-gray-300 flex-col overflow-hidden animate-in slide-in-from-bottom duration-200 select-none">
             {/* VIEW 1: Active Chat Inside Dock */}
             {selectedChat ? (
-              <div className="flex-1 flex flex-col h-full overflow-hidden bg-white">
+              <div className="flex flex-col flex-1 h-full overflow-hidden bg-white">
                 {/* Header */}
                 <div className="flex items-center justify-between px-3.5 py-3 border-b border-gray-200 bg-white">
                   <div className="flex items-center space-x-2.5 min-w-0">
                     <button
                       type="button"
                       onClick={() => setSelectedChat(null)}
-                      className="p-1 text-gray-700 hover:text-black rounded-full transition cursor-pointer"
+                      className="p-1 text-gray-700 transition rounded-full cursor-pointer hover:text-black"
                       title="Back to all messages"
                     >
                       <IoChevronBack className="text-xl" />
                     </button>
 
-                  <div className="w-8 h-8 rounded-full overflow-hidden flex-shrink-0">
+                  <div className="flex-shrink-0 w-8 h-8 overflow-hidden rounded-full">
                     <Avatar
                       src={participant?.profilePic}
                       alt={participantName}
                       gender={participant?.gender}
                       username={participantName}
-                      className="w-full h-full rounded-full object-cover"
+                      className="object-cover w-full h-full rounded-full"
                     />
                   </div>
 
@@ -551,7 +546,7 @@ export function QuickChatDrawer() {
                       ) : isOnline(participant?._id || participant?.id) ? (
                         <>
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
-                          <span className="text-emerald-600 font-medium">Active</span>
+                          <span className="font-medium text-emerald-600">Active</span>
                         </>
                       ) : (
                         <span className="text-gray-400">Offline</span>
@@ -596,17 +591,17 @@ export function QuickChatDrawer() {
                 className="flex-1 overflow-y-auto p-3.5 space-y-2.5 bg-white scrollbar-none flex flex-col"
               >
                 {/* Mini Profile Card */}
-                <div className="py-4 flex flex-col items-center text-center border-b border-gray-100 mb-2">
-                  <div className="w-16 h-16 rounded-full overflow-hidden mb-2">
+                <div className="flex flex-col items-center py-4 mb-2 text-center border-b border-gray-100">
+                  <div className="w-16 h-16 mb-2 overflow-hidden rounded-full">
                     <Avatar
                       src={participant?.profilePic}
                       alt={participantName}
                       gender={participant?.gender}
                       username={participantName}
-                      className="w-full h-full object-cover"
+                      className="object-cover w-full h-full"
                     />
                   </div>
-                  <h4 className="font-bold text-xs text-gray-900">
+                  <h4 className="text-xs font-bold text-gray-900">
                     {participant?.name || participantName}
                   </h4>
                   <p className="text-[10px] text-gray-400">
@@ -615,7 +610,7 @@ export function QuickChatDrawer() {
                 </div>
 
                 {loadingMessages && messages.length === 0 ? (
-                  <div className="py-8 text-center text-xs text-gray-400">
+                  <div className="py-8 text-xs text-center text-gray-400">
                     Loading messages...
                   </div>
                 ) : messages.length > 0 ? (
@@ -659,7 +654,7 @@ export function QuickChatDrawer() {
                                 <img
                                   src={msg.media}
                                   alt="Attachment"
-                                  className="mb-1 rounded-lg max-h-36 object-cover"
+                                  className="object-cover mb-1 rounded-lg max-h-36"
                                 />
                               )}
                               {msg.text && (
@@ -672,7 +667,7 @@ export function QuickChatDrawer() {
                           <div className="text-[9px] text-gray-400 mt-0.5 px-1 flex items-center space-x-1">
                             <span>{formatTimeAgo(msg.createdAt)}</span>
                             {isLatestSent && msg.seen && (
-                              <span className="text-gray-500 font-medium ml-1">
+                              <span className="ml-1 font-medium text-gray-500">
                                 • Seen
                               </span>
                             )}
@@ -682,7 +677,7 @@ export function QuickChatDrawer() {
                     });
                   })()
                 ) : (
-                  <div className="py-8 text-center text-xs text-gray-400">
+                  <div className="py-8 text-xs text-center text-gray-400">
                     No messages yet. Say hello!
                   </div>
                 )}
@@ -708,7 +703,7 @@ export function QuickChatDrawer() {
                     <img
                       src={filePreview}
                       alt="Preview"
-                      className="w-8 h-8 object-cover rounded-md"
+                      className="object-cover w-8 h-8 rounded-md"
                     />
                     <span className="text-xs text-gray-600 truncate max-w-[160px]">
                       {selectedFile?.name}
@@ -740,7 +735,7 @@ export function QuickChatDrawer() {
                       e.stopPropagation();
                       setShowEmoji((prev) => !prev);
                     }}
-                    className="text-gray-800 hover:text-black text-xl cursor-pointer"
+                    className="text-xl text-gray-800 cursor-pointer hover:text-black"
                     title="Emoji"
                     aria-label="Add emoji"
                   >
@@ -753,7 +748,7 @@ export function QuickChatDrawer() {
                     value={messageText}
                     onChange={handleInputChange}
                     placeholder="Message..."
-                    className="flex-1 bg-transparent text-xs text-gray-900 outline-none placeholder-gray-500"
+                    className="flex-1 text-xs text-gray-900 placeholder-gray-500 bg-transparent outline-none"
                   />
 
                   <input
@@ -777,7 +772,7 @@ export function QuickChatDrawer() {
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
-                        className="hover:text-black text-xl cursor-pointer"
+                        className="text-xl cursor-pointer hover:text-black"
                         title="Photo"
                       >
                         <IoImageOutline />
@@ -785,7 +780,7 @@ export function QuickChatDrawer() {
                       <button
                         type="button"
                         onClick={handleSendHeart}
-                        className="hover:text-red-500 text-xl cursor-pointer"
+                        className="text-xl cursor-pointer hover:text-red-500"
                         title="Heart"
                       >
                         <IoHeartOutline />
@@ -809,11 +804,11 @@ export function QuickChatDrawer() {
             </div>
           ) : (
             /* VIEW 2: Conversation List View Inside Dock */
-            <div className="flex-1 flex flex-col h-full overflow-hidden bg-white">
+            <div className="flex flex-col flex-1 h-full overflow-hidden bg-white">
               {/* Header */}
-              <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 bg-white">
+              <div className="flex items-center justify-between px-4 py-3 bg-white border-b border-gray-200">
                 <div className="flex items-center space-x-1.5 cursor-pointer">
-                  <h3 className="font-bold text-sm text-gray-900 truncate">
+                  <h3 className="text-sm font-bold text-gray-900 truncate">
                     {signedUser?.username || "messages"}
                   </h3>
                   <IoChevronDown className="text-xs text-gray-600" />
@@ -853,13 +848,13 @@ export function QuickChatDrawer() {
               {/* Search Bar */}
               <div className="px-3.5 py-2.5 border-b border-gray-100">
                 <div className="flex items-center bg-[#EFEFEF] rounded-xl px-3 py-1.5 text-gray-500">
-                  <IoSearchOutline className="text-sm mr-2 flex-shrink-0" />
+                  <IoSearchOutline className="flex-shrink-0 mr-2 text-sm" />
                   <input
                     type="text"
                     placeholder="Search"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full bg-transparent text-xs text-gray-900 outline-none placeholder-gray-500"
+                    className="w-full text-xs text-gray-900 placeholder-gray-500 bg-transparent outline-none"
                   />
                   {searchQuery && (
                     <button
@@ -876,7 +871,7 @@ export function QuickChatDrawer() {
               {/* Conversations Feed */}
               <div className="flex-1 overflow-y-auto divide-y divide-gray-50 scrollbar-none">
                 {loadingConversations && conversations.length === 0 ? (
-                  <div className="py-12 text-center text-xs text-gray-400">
+                  <div className="py-12 text-xs text-center text-gray-400">
                     Loading conversations...
                   </div>
                 ) : filteredConversations.length > 0 ? (
@@ -900,16 +895,16 @@ export function QuickChatDrawer() {
                         onClick={() => setSelectedChat(conv)}
                         className="flex items-center justify-between px-3.5 py-3 hover:bg-[#FAFAFA] transition cursor-pointer"
                       >
-                        <div className="flex items-center space-x-3 min-w-0 flex-1">
+                        <div className="flex items-center flex-1 min-w-0 space-x-3">
                           {/* Avatar with Online Green Dot */}
-                          <div className="relative w-12 h-12 flex-shrink-0">
-                            <div className="w-full h-full rounded-full overflow-hidden">
+                          <div className="relative flex-shrink-0 w-12 h-12">
+                            <div className="w-full h-full overflow-hidden rounded-full">
                               <Avatar
                                 src={convPart?.profilePic}
                                 alt={uname}
                                 gender={convPart?.gender}
                                 username={uname}
-                                className="w-full h-full rounded-full object-cover"
+                                className="object-cover w-full h-full rounded-full"
                               />
                             </div>
                             {isConvOnline && (
@@ -920,7 +915,7 @@ export function QuickChatDrawer() {
                             )}
                           </div>
 
-                          <div className="flex flex-col min-w-0 flex-1 leading-snug">
+                          <div className="flex flex-col flex-1 min-w-0 leading-snug">
                             <span
                               className={`text-xs truncate ${
                                 hasUnread
@@ -962,7 +957,7 @@ export function QuickChatDrawer() {
                     );
                   })
                 ) : (
-                  <div className="py-16 text-center text-xs text-gray-400">
+                  <div className="py-16 text-xs text-center text-gray-400">
                     {searchQuery ? "No chats found" : "No messages yet"}
                   </div>
                 )}
@@ -972,13 +967,13 @@ export function QuickChatDrawer() {
 
           {/* New Chat Search Overlay Dialog */}
           {showNewChat && (
-            <div className="absolute inset-0 bg-white z-50 flex flex-col animate-in fade-in duration-150">
+            <div className="absolute inset-0 z-50 flex flex-col duration-150 bg-white animate-in fade-in">
               <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
-                <h4 className="font-bold text-xs text-gray-900">New message</h4>
+                <h4 className="text-xs font-bold text-gray-900">New message</h4>
                 <button
                   type="button"
                   onClick={() => setShowNewChat(false)}
-                  className="text-gray-500 hover:text-black p-1"
+                  className="p-1 text-gray-500 hover:text-black"
                 >
                   <IoClose className="text-xl" />
                 </button>
@@ -995,9 +990,9 @@ export function QuickChatDrawer() {
                 />
               </div>
 
-              <div className="flex-1 overflow-y-auto p-2 space-y-1 divide-y divide-gray-50">
+              <div className="flex-1 p-2 space-y-1 overflow-y-auto divide-y divide-gray-50">
                 {searchLoading ? (
-                  <div className="py-8 text-center text-xs text-gray-400">
+                  <div className="py-8 text-xs text-center text-gray-400">
                     Searching...
                   </div>
                 ) : userSearchResults.length > 0 ? (
@@ -1015,7 +1010,7 @@ export function QuickChatDrawer() {
                             alt={uname}
                             gender={u.gender}
                             username={uname}
-                            className="w-9 h-9 rounded-full object-cover"
+                            className="object-cover rounded-full w-9 h-9"
                           />
                           <span className="text-xs font-semibold text-gray-900">
                             {uname}
@@ -1028,7 +1023,7 @@ export function QuickChatDrawer() {
                     );
                   })
                 ) : (
-                  <div className="py-12 text-center text-xs text-gray-400">
+                  <div className="py-12 text-xs text-center text-gray-400">
                     {userSearchQuery ? "No user found" : "Type a username"}
                   </div>
                 )}
