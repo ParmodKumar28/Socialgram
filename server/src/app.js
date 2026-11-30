@@ -15,7 +15,6 @@ import {
   generalApiLimiter,
 } from "./middlewares/security.js";
 import cookieParser from "cookie-parser";
-import { v2 as cloudinary } from "cloudinary";
 import cors from "cors";
 import path from "path";
 
@@ -112,12 +111,6 @@ app.use(express.json({ limit: "50mb" }));
 // Static folder for serving uploaded images
 app.use("/images", express.static(path.join(path.resolve(), "upload/images")));
 
-// Configuring cloudinary
-cloudinary.config({
-  cloud_name: process.env.CLOUD_NAME,
-  api_key: process.env.CLOUD_API_KEY,
-  api_secret: process.env.CLOUD_API_SECRET,
-});
 
 // Default route
 app.get("/", (req, res, next) => {

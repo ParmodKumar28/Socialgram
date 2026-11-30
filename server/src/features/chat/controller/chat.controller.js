@@ -1,5 +1,5 @@
 import { ErrorHandler } from "../../../utils/errorHandler.js";
-import { uploadMedia } from "../../../utils/cloudinary.js";
+import { uploadMedia } from "../../../utils/imagekit.js";
 import {
   getUserConversationsDb,
   getOrCreateConversationDb,

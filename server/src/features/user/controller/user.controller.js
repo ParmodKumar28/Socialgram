@@ -3,7 +3,7 @@
 import { sendResetPasswordMail } from "../../../utils/email/PasswordResetEmail.js";
 import { sendWelcomeMail } from "../../../utils/email/WelcomeEmail.js";
 import { ErrorHandler } from "../../../utils/errorHandler.js";
-import { uploadMedia } from "../../../utils/cloudinary.js";
+import { uploadMedia } from "../../../utils/imagekit.js";
 import { sendToken } from "../../../utils/sendToken.js";
 import {
   deleteUserDb,
