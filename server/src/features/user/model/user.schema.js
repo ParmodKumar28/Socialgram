@@ -58,6 +58,8 @@ const NEUTRAL_AVATARS = [
   "https://api.dicebear.com/9.x/avataaars/svg?seed=Robin&top=winterHat03&clothing=hoodie&facialHairProbability=0",
 ];
 
+export const ALL_AVATARS = [...MALE_AVATARS, ...FEMALE_AVATARS, ...NEUTRAL_AVATARS];
+
 const normalizeGender = (gender) => {
   if (!gender || typeof gender !== "string") return "neutral";
   const g = gender.trim().toLowerCase();

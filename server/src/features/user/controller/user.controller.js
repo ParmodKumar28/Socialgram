@@ -20,7 +20,7 @@ import {
   userByEmailDb,
   userByIdentifierDb,
 } from "../model/user.repository.js";
-import UserModel from "../model/user.schema.js";
+import UserModel, { ALL_AVATARS } from "../model/user.schema.js";
 import crypto from "crypto";
 
 const PROFILE_FIELDS = [
@@ -112,6 +112,10 @@ export const logout = async (req, res, next) => {
 export const updateUserProfile = async (req, res, next) => {
   try {
     const updatedData = pick(req.body, PROFILE_FIELDS);
+    // The only picture URLs a client may set directly are the preset avatars
+    if (ALL_AVATARS.includes(req.body.profilePic)) {
+      updatedData.profilePic = req.body.profilePic;
+    }
 
     if (Object.values(updatedData).some((value) => value !== null && typeof value !== "string")) {
       return next(new ErrorHandler(400, "Profile fields must be text!"));
