@@ -40,8 +40,8 @@ The accounts and artwork in these screenshots are made-up demo data.
 ### Setup
 
 ```bash
-git clone https://github.com/ParmodKumar28/Instagram.git
-cd Instagram
+git clone https://github.com/ParmodKumar28/Socialgram.git
+cd Socialgram
 
 cp server/.env.example server/.env
 cp client/.env.example client/.env
