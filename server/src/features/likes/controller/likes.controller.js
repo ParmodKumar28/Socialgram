@@ -1,11 +1,9 @@
-// Imports
 import { ErrorHandler } from "../../../utils/errorHandler.js";
 import { getLikesDb, toggleLikeDb } from "../model/likes.repository.js";
 import PostModel from "../../posts/model/posts.schema.js";
 import CommentModel from "../../comments/model/comment.schema.js";
-import { emitToUser } from "../../../socket/index.js";
+import { notifyUser, truncate } from "../../../utils/notify.js";
 
-// Get likes on post or comment here
 export const getLikes = async (req, res, next) => {
   try {
     const id = req.params.id;
@@ -24,24 +22,22 @@ export const getLikes = async (req, res, next) => {
       );
     }
 
-    // Calling db
-    const likes = await getLikesDb(id, type);
+    const likes = await getLikesDb(id, type, req.user._id);
     if (!likes) {
       return next(
         new ErrorHandler(400, "Likes not received something went wrong!")
       );
     }
     return res.status(200).json({
-      succes: true,
+      success: true,
       likes: likes,
       msg: "Likes retrieved!",
     });
   } catch (error) {
-    return next(new ErrorHandler(400, error));
+    return next(error);
   }
 };
 
-// Adding or toggling like here on post or comment here
 export const toggleLike = async (req, res, next) => {
   try {
     const { user } = req;
@@ -64,7 +60,6 @@ export const toggleLike = async (req, res, next) => {
         new ErrorHandler(400, "Enter id of post or comment in params!")
       );
     }
-    // Calling db
     const response = await toggleLikeDb(userId, id, type);
     if (!response) {
       return next(
@@ -72,44 +67,23 @@ export const toggleLike = async (req, res, next) => {
       );
     }
 
-    // If like was added on a Post or Comment, emit live notification to the content owner
     if (response.message === "Like added") {
       try {
-        if (type === "Post") {
-          const post = await PostModel.findById(id);
-          if (post && post.user && post.user.toString() !== userId.toString()) {
-            emitToUser(post.user, "new_notification", {
-              type: "like",
-              sender: {
-                _id: user._id,
-                username: user.username,
-                name: user.name,
-                profilePic: user.profilePic,
-                gender: user.gender,
-              },
-              message: `${user.username} liked your post.`,
-              postId: id,
-              createdAt: new Date(),
-            });
-          }
-        } else if (type === "Comment") {
-          const commentObj = await CommentModel.findById(id);
-          if (commentObj && commentObj.user && commentObj.user.toString() !== userId.toString()) {
-            emitToUser(commentObj.user, "new_notification", {
-              type: "liked_comment",
-              sender: {
-                _id: user._id,
-                username: user.username,
-                name: user.name,
-                profilePic: user.profilePic,
-                gender: user.gender,
-              },
-              message: `${user.username} liked your comment: "${commentObj.content?.slice(0, 30)}${commentObj.content?.length > 30 ? "..." : ""}"`,
-              commentId: id,
-              postId: commentObj.post?.toString(),
-              createdAt: new Date(),
-            });
-          }
+        const Model = type === "Post" ? PostModel : CommentModel;
+        const target = await Model.findById(id);
+        if (target?.user && target.user.toString() !== userId.toString()) {
+          notifyUser(
+            target.user,
+            user,
+            type === "Post"
+              ? { type: "like", message: `${user.username} liked your post.`, postId: id }
+              : {
+                  type: "liked_comment",
+                  message: `${user.username} liked your comment: "${truncate(target.content)}"`,
+                  commentId: id,
+                  postId: target.post?.toString(),
+                }
+          );
         }
       } catch (e) {
         console.error("Failed to emit like notification:", e);
@@ -121,6 +95,6 @@ export const toggleLike = async (req, res, next) => {
       msg: response.message,
     });
   } catch (error) {
-    return next(new ErrorHandler(400, error));
+    return next(error);
   }
 };

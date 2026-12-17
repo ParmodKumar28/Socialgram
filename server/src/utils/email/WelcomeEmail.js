@@ -1,24 +1,10 @@
-// Here, iam creating a welcome email for the user and sending this when new user signup's using nodemailer library
-// Imports
-import nodemailer from "nodemailer";
+import { escapeHtml, sendMail } from "./mailer.js";
 
-export const sendWelcomeMail = async (receiverMail, userName) => {
-  try {
-    // Creating transporter
-    const transporter = nodemailer.createTransport({
-      service: process.env.EMAIL_SERVICE,
-      auth: {
-        user: process.env.EMAIL,
-        pass: process.env.EMAIL_PASSWORD,
-      },
-    });
-
-    // Mail options
-    const mailOptions = {
-      from: process.env.EMAIL,
-      to: receiverMail,
-      subject: "Welcome to Socialgram :)",
-      html: `
+export const sendWelcomeMail = (receiverMail, userName) =>
+  sendMail({
+    to: receiverMail,
+    subject: "Welcome to Socialgram :)",
+    html: `
     <!DOCTYPE html>
     <html lang="en">
     <head>
@@ -60,7 +46,7 @@ export const sendWelcomeMail = async (receiverMail, userName) => {
     <div class="container">
         <div>
             <h1>Welcome to Socialgram!</h1>
-            <p>Dear ${userName},</p>
+            <p>Dear ${escapeHtml(userName)},</p>
             <p>Thank you for signing up for Socialgram! We're excited to have you as a part of our community.</p>
             <p>With Socialgram, you can share your photos and videos, connect with friends, and explore new content.</p>
             <p>If you have any questions or need assistance, feel free to reach out.</p>
@@ -71,17 +57,4 @@ export const sendWelcomeMail = async (receiverMail, userName) => {
 </body>
 </html>
 `,
-    };
-
-    // Sending mail
-    await transporter.sendMail(mailOptions, function (error, info) {
-      if (error) {
-        console.log();
-      } else {
-        console.log(`Welcome Email Sent: ${info.response}`);
-      }
-    });
-  } catch (error) {
-    console.log(error);
-  }
-};
+  });

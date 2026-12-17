@@ -1,7 +1,5 @@
-// Follower's schema is here
 import mongoose from "mongoose";
 
-// Imports
 const followersSchema = new mongoose.Schema(
   {
     follower: {
@@ -27,8 +25,6 @@ const followersSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-//Creating model
 const FollowerModel = mongoose.model("Follower", followersSchema);
 
-// Exporting model
 export default FollowerModel;

@@ -1,80 +1,50 @@
-// Creating user repository here for the database
-// Imports
 import UserModel from "./user.schema.js";
+import { escapeRegex } from "../../../utils/request.js";
 
-// Signup db
-export const signupDb = async (user) => {
-  const newUser = await new UserModel(user);
-  await newUser.save();
-  return newUser;
-};
+export const MAX_RESET_ATTEMPTS = 5;
 
-// SignIn checking email and password with db
-export const userByEmailDb = async (email) => {
-  return await UserModel.findOne({ email });
-};
+export const signupDb = (user) => UserModel.create(user);
 
-// Finding user by email or username or phone number
-export const userByIdentifierDb = async (identifier) => {
-  return await UserModel.findOne({
-    $or: [
-      { email: identifier },
-      { username: identifier },
-      { phone: identifier },
-    ],
+export const userByEmailDb = (email) => UserModel.findOne({ email });
+
+export const userByIdentifierDb = (identifier) =>
+  UserModel.findOne({
+    $or: [{ email: identifier }, { username: identifier }, { phone: identifier }],
   });
-};
 
-// Updating user data into the database
-export const updateUserDb = async (updatedData, userId) => {
-  return await UserModel.findByIdAndUpdate(userId, updatedData, {
+export const updateUserDb = (updatedData, userId) =>
+  UserModel.findByIdAndUpdate(userId, updatedData, {
     new: true,
     runValidators: true,
   });
-};
 
-// Getting single user data from db
-export const getUserDataDb = async (userId) => {
-  return await UserModel.findById(userId)
-    .select("-password")
-    .populate("requests", "name username profilePic")
-    .populate("followers", "name username profilePic")
-    .populate("following", "name username profilePic")
-    .populate("posts");
-};
+export const getUserDataDb = (userId) => UserModel.findById(userId).select("-password");
 
-// Find user for password reset by hashed token
-export const findUserForPasswordResetDb = async (hashedToken) => {
-  return await UserModel.findOne({
-    resetPasswordToken: hashedToken,
-    resetPasswordExpire: { $gt: Date.now() },
-  });
-};
+// Counts the attempt atomically, so parallel guesses cannot exceed the limit
+export const findUserForPasswordResetDb = (email) =>
+  UserModel.findOneAndUpdate(
+    {
+      email,
+      resetPasswordExpire: { $gt: Date.now() },
+      resetPasswordAttempts: { $not: { $gte: MAX_RESET_ATTEMPTS } },
+    },
+    { $inc: { resetPasswordAttempts: 1 } },
+    { new: true }
+  );
 
-// Deleting user
-export const deleteUserDb = async (userId) => {
-  return await UserModel.findByIdAndDelete(userId);
-};
+export const deleteUserDb = (userId) => UserModel.findByIdAndDelete(userId);
 
-// Getting suggested users from db
-export const getSuggestedUsersDb = async (currentUserId, limit = 5) => {
-  return await UserModel.find({ _id: { $ne: currentUserId } })
+export const getSuggestedUsersDb = (currentUserId, limit = 5) =>
+  UserModel.find({ _id: { $ne: currentUserId } })
     .select("_id name username profilePic followers following gender")
     .limit(limit)
     .sort({ createdAt: -1 });
-};
 
-// Search users by username or name
 export const searchUsersDb = async (query, currentUserId, limit = 15) => {
-  if (!query || !query.trim()) return [];
-  const regex = new RegExp(query.trim(), "i");
-  const filter = {
-    $or: [{ username: regex }, { name: regex }],
-  };
-  if (currentUserId) {
-    filter._id = { $ne: currentUserId };
-  }
-  return await UserModel.find(filter)
-    .select("_id name username profilePic gender")
-    .limit(limit);
+  if (!query.trim()) return [];
+  const regex = new RegExp(escapeRegex(query.trim().slice(0, 50)), "i");
+  const filter = { $or: [{ username: regex }, { name: regex }] };
+  if (currentUserId) filter._id = { $ne: currentUserId };
+
+  return UserModel.find(filter).select("_id name username profilePic gender").limit(limit);
 };

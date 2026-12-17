@@ -1,4 +1,3 @@
-// Imports
 import { ErrorHandler } from "../../../utils/errorHandler.js";
 import {
   addCommentDb,
@@ -8,9 +7,9 @@ import {
 } from "../model/comment.repository.js";
 import PostModel from "../../posts/model/posts.schema.js";
 import CommentModel from "../model/comment.schema.js";
-import { emitToUser } from "../../../socket/index.js";
+import { notifyUser, truncate } from "../../../utils/notify.js";
+import { isNonEmptyString } from "../../../utils/request.js";
 
-// Adding new comment on the post
 export const addComment = async (req, res, next) => {
   try {
     const userId = req.user._id;
@@ -29,7 +28,7 @@ export const addComment = async (req, res, next) => {
         new ErrorHandler(400, "Enter postId in params to add comment!")
       );
     }
-    if (!comment) {
+    if (!isNonEmptyString(comment)) {
       return next(
         new ErrorHandler(400, "Enter comment in req body comment not received!")
       );
@@ -41,74 +40,47 @@ export const addComment = async (req, res, next) => {
       );
     }
 
-    // Emit live notifications to post author and/or parent comment author
     try {
       const post = await PostModel.findById(postId);
-      let parentCommentUserStr = null;
+      let parentAuthorId = null;
 
-      // 1. If replying to a parent comment, notify parent comment author
       if (parentCommentId) {
         const parentComment = await CommentModel.findById(parentCommentId);
-        if (parentComment && parentComment.user) {
-          parentCommentUserStr = parentComment.user.toString();
-          if (parentCommentUserStr !== userId.toString()) {
-            emitToUser(parentComment.user, "new_notification", {
-              type: "reply_comment",
-              sender: {
-                _id: req.user._id,
-                username: req.user.username,
-                name: req.user.name,
-                profilePic: req.user.profilePic,
-                gender: req.user.gender,
-              },
-              message: `${req.user.username} replied to your comment: "${comment.slice(0, 30)}${comment.length > 30 ? "..." : ""}"`,
-              postId,
-              commentId: newComment._id,
-              parentCommentId,
-              createdAt: new Date(),
-            });
-          }
+        parentAuthorId = parentComment?.user?.toString();
+        if (parentAuthorId && parentAuthorId !== userId.toString()) {
+          notifyUser(parentAuthorId, req.user, {
+            type: "reply_comment",
+            message: `${req.user.username} replied to your comment: "${truncate(comment)}"`,
+            postId,
+            commentId: newComment._id,
+            parentCommentId,
+          });
         }
       }
 
-      // 2. Also notify post author if post author is not the commenter and not already notified as parent comment author
-      if (
-        post &&
-        post.user &&
-        post.user.toString() !== userId.toString() &&
-        post.user.toString() !== parentCommentUserStr
-      ) {
-        emitToUser(post.user, "new_notification", {
+      const postAuthorId = post?.user?.toString();
+      if (postAuthorId && postAuthorId !== userId.toString() && postAuthorId !== parentAuthorId) {
+        notifyUser(postAuthorId, req.user, {
           type: "comment",
-          sender: {
-            _id: req.user._id,
-            username: req.user.username,
-            name: req.user.name,
-            profilePic: req.user.profilePic,
-            gender: req.user.gender,
-          },
-          message: `${req.user.username} commented on your post: "${comment.slice(0, 30)}${comment.length > 30 ? "..." : ""}"`,
+          message: `${req.user.username} commented on your post: "${truncate(comment)}"`,
           postId,
           commentId: newComment._id,
-          createdAt: new Date(),
         });
       }
     } catch (e) {
       console.error("Failed to emit comment notification:", e);
     }
 
-    // Sending response
     return res.status(201).json({
       success: true,
       msg: "Comment added!",
       comment: newComment,
     });
   } catch (error) {
-    return next(new ErrorHandler(400, error));
+    return next(error);
   }
 };
 
-// Update Comment
 export const updateComment = async (req, res, next) => {
   try {
     const userId = req.user._id;
@@ -125,7 +97,7 @@ export const updateComment = async (req, res, next) => {
     if (!commentId) {
       return next(new ErrorHandler(400, "Please enter commentId in params!"));
     }
-    if (!comment) {
+    if (!isNonEmptyString(comment)) {
       return next(
         new ErrorHandler(400, "Enter comment in req body comment not received!")
       );
@@ -139,14 +111,13 @@ export const updateComment = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       msg: "Comment updated!",
-      comment: updateComment,
+      comment: updatedComment,
     });
   } catch (error) {
-    return next(new ErrorHandler(400, error));
+    return next(error);
   }
 };
 
-// Delete Comment
 export const deleteComment = async (req, res, next) => {
   try {
     const userId = req.user._id;
@@ -173,11 +144,10 @@ export const deleteComment = async (req, res, next) => {
       msg: "Comment deleted!",
     });
   } catch (error) {
-    return next(new ErrorHandler(400, error));
+    return next(error);
   }
 };
 
-// Get all comment's on a post here
 export const getComments = async (req, res, next) => {
   try {
     const { postId } = req.params;
@@ -186,13 +156,13 @@ export const getComments = async (req, res, next) => {
         new ErrorHandler(400, "Enter postId in params to add comment!")
       );
     }
-    const comments = await getCommentsDb(postId);
+    const comments = await getCommentsDb(postId, req.user._id);
     res.status(200).json({
       success: true,
       msg: "Comment's retrieved",
       comments: comments,
     });
   } catch (error) {
-    return next(new ErrorHandler(400, error));
+    return next(error);
   }
 };

@@ -10,23 +10,19 @@ import {
   deleteStoryDb,
 } from "../model/story.repository.js";
 import StoryModel from "../model/story.schema.js";
-import { emitToUser } from "../../../socket/index.js";
+import { notifyUser, truncate } from "../../../utils/notify.js";
+import { isNonEmptyString } from "../../../utils/request.js";
 
-// Create a new story
 export const createStory = async (req, res, next) => {
   try {
     const userId = req.user._id;
-    let mediaUrl = req.body.media || "";
-    const mediaType = req.body.mediaType || (req.file?.mimetype?.startsWith("video") ? "video" : "image");
-    const caption = req.body.caption || "";
-
-    if (req.file) {
-      mediaUrl = await uploadMedia(req.file);
-    }
-
-    if (!mediaUrl) {
+    if (!req.file) {
       return next(new ErrorHandler(400, "Please provide media for the story"));
     }
+
+    const mediaType = req.file.mimetype.startsWith("video") ? "video" : "image";
+    const caption = typeof req.body.caption === "string" ? req.body.caption : "";
+    const mediaUrl = await uploadMedia(req.file);
 
     const story = await createStoryDb(userId, mediaUrl, mediaType, caption);
 
@@ -36,11 +32,10 @@ export const createStory = async (req, res, next) => {
       story,
     });
   } catch (error) {
-    return next(new ErrorHandler(400, error.message || error));
+    return next(error);
   }
 };
 
-// Get stories for feed (grouped by user)
 export const getFeedStories = async (req, res, next) => {
   try {
     const viewerId = req.user._id;
@@ -51,11 +46,10 @@ export const getFeedStories = async (req, res, next) => {
       stories,
     });
   } catch (error) {
-    return next(new ErrorHandler(400, error.message || error));
+    return next(error);
   }
 };
 
-// Get stories for a specific user
 export const getUserStories = async (req, res, next) => {
   try {
     const viewerId = req.user._id;
@@ -72,11 +66,10 @@ export const getUserStories = async (req, res, next) => {
       stories,
     });
   } catch (error) {
-    return next(new ErrorHandler(400, error.message || error));
+    return next(error);
   }
 };
 
-// Mark story as viewed
 export const markStoryViewed = async (req, res, next) => {
   try {
     const viewerId = req.user._id;
@@ -93,11 +86,10 @@ export const markStoryViewed = async (req, res, next) => {
       story,
     });
   } catch (error) {
-    return next(new ErrorHandler(400, error.message || error));
+    return next(error);
   }
 };
 
-// Toggle like story
 export const toggleLikeStory = async (req, res, next) => {
   try {
     const userId = req.user._id;
@@ -113,17 +105,10 @@ export const toggleLikeStory = async (req, res, next) => {
       try {
         const story = await StoryModel.findById(storyId);
         if (story && story.user && story.user.toString() !== userId.toString()) {
-          emitToUser(story.user, "new_notification", {
+          notifyUser(story.user, req.user, {
             type: "story_like",
-            sender: {
-              _id: req.user._id,
-              username: req.user.username,
-              name: req.user.name,
-              profilePic: req.user.profilePic,
-            },
             message: `${req.user.username} liked your story.`,
             storyId,
-            createdAt: new Date(),
           });
         }
       } catch (e) {
@@ -138,11 +123,10 @@ export const toggleLikeStory = async (req, res, next) => {
       likesCount: result.likesCount,
     });
   } catch (error) {
-    return next(new ErrorHandler(400, error.message || error));
+    return next(error);
   }
 };
 
-// Reply to story
 export const replyStory = async (req, res, next) => {
   try {
     const userId = req.user._id;
@@ -152,7 +136,7 @@ export const replyStory = async (req, res, next) => {
     if (!storyId) {
       return next(new ErrorHandler(400, "Story ID is required"));
     }
-    if (!text || !text.trim()) {
+    if (!isNonEmptyString(text)) {
       return next(new ErrorHandler(400, "Reply text cannot be empty"));
     }
 
@@ -161,17 +145,10 @@ export const replyStory = async (req, res, next) => {
     try {
       const story = await StoryModel.findById(storyId);
       if (story && story.user && story.user.toString() !== userId.toString()) {
-        emitToUser(story.user, "new_notification", {
+        notifyUser(story.user, req.user, {
           type: "story_reply",
-          sender: {
-            _id: req.user._id,
-            username: req.user.username,
-            name: req.user.name,
-            profilePic: req.user.profilePic,
-          },
-          message: `${req.user.username} replied to your story: "${text.slice(0, 30)}${text.length > 30 ? "..." : ""}"`,
+          message: `${req.user.username} replied to your story: "${truncate(text)}"`,
           storyId,
-          createdAt: new Date(),
         });
       }
     } catch (e) {
@@ -184,11 +161,10 @@ export const replyStory = async (req, res, next) => {
       reply: result.reply,
     });
   } catch (error) {
-    return next(new ErrorHandler(400, error.message || error));
+    return next(error);
   }
 };
 
-// Delete story
 export const deleteStory = async (req, res, next) => {
   try {
     const userId = req.user._id;
@@ -206,6 +182,6 @@ export const deleteStory = async (req, res, next) => {
       storyId,
     });
   } catch (error) {
-    return next(new ErrorHandler(400, error.message || error));
+    return next(error);
   }
 };

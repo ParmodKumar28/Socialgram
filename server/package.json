@@ -2,7 +2,7 @@
   "name": "instagram",
   "version": "1.0.0",
   "description": "This is the instagram clone",
-  "main": "index.js",
+  "main": "server.js",
   "type": "module",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
@@ -16,24 +16,18 @@
   "license": "ISC",
   "dependencies": {
     "@imagekit/nodejs": "^7.15.0",
-    "bcrypt": "^5.1.1",
-    "cloudinary": "^2.0.1",
+    "bcrypt": "^6.0.0",
     "concurrently": "^8.2.2",
-    "cookie-parser": "^1.4.6",
     "cors": "^2.8.5",
-    "crypto": "^1.0.1",
     "dotenv": "^16.5.0",
     "express": "^4.21.2",
     "express-rate-limit": "^8.7.0",
     "helmet": "^8.3.0",
-    "imagekit": "^6.0.0",
     "jsonwebtoken": "^9.0.2",
-    "mongodb": "^6.3.0",
-    "mongoose": "^8.1.1",
-    "multer": "^1.4.5-lts.1",
-    "nodemailer": "^6.9.9",
+    "mongoose": "^9.13.6",
+    "multer": "^2.5.0",
+    "nodemailer": "^10.6.7",
     "nodemon": "^3.1.10",
-    "path": "^0.12.7",
     "socket.io": "^4.8.3"
   }
 }

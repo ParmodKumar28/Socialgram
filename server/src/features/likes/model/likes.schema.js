@@ -1,5 +1,3 @@
-// Like's schema is here
-// Imports
 import mongoose from "mongoose";
 
 const likesSchema = new mongoose.Schema({
@@ -19,8 +17,6 @@ const likesSchema = new mongoose.Schema({
   },
 }, {timestamps: true});
 
-// Like model
 const LikeModel = mongoose.model("Like", likesSchema);
 
-// Exporting model
 export default LikeModel;

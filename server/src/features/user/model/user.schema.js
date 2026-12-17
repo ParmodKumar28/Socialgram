@@ -1,12 +1,9 @@
-// Creating user schema here and model
-// Imports
 import mongoose from "mongoose";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
 
-// Curated, stylish avatar pools with strictly categorized gender traits and full hairstyles (DiceBear Avataaars)
-export const MALE_AVATARS = [
+const MALE_AVATARS = [
   "https://api.dicebear.com/9.x/avataaars/svg?seed=Mason&top=shortFlat&facialHairProbability=0",
   "https://api.dicebear.com/9.x/avataaars/svg?seed=Leo&top=shortRound&facialHair=beardLight&facialHairProbability=100",
   "https://api.dicebear.com/9.x/avataaars/svg?seed=Ethan&top=shortWaved&facialHairProbability=0",
@@ -29,7 +26,7 @@ export const MALE_AVATARS = [
   "https://api.dicebear.com/9.x/avataaars/svg?seed=Nathan&top=shortWaved&clothing=blazerAndSweater&facialHair=beardLight&facialHairProbability=100",
 ];
 
-export const FEMALE_AVATARS = [
+const FEMALE_AVATARS = [
   "https://api.dicebear.com/9.x/avataaars/svg?seed=Sophia&top=longButNotTooLong&facialHairProbability=0",
   "https://api.dicebear.com/9.x/avataaars/svg?seed=Emma&top=straight01&facialHairProbability=0",
   "https://api.dicebear.com/9.x/avataaars/svg?seed=Mia&top=curvy&facialHairProbability=0",
@@ -48,7 +45,7 @@ export const FEMALE_AVATARS = [
   "https://api.dicebear.com/9.x/avataaars/svg?seed=Hannah&top=bun&clothing=blazerAndShirt&facialHairProbability=0",
 ];
 
-export const NEUTRAL_AVATARS = [
+const NEUTRAL_AVATARS = [
   "https://api.dicebear.com/9.x/avataaars/svg?seed=Sam&top=winterHat02&accessories=wayfarers&accessoriesProbability=100&clothing=hoodie&facialHairProbability=0",
   "https://api.dicebear.com/9.x/avataaars/svg?seed=Taylor&top=hat&accessories=round&accessoriesProbability=100&clothing=graphicShirt&facialHairProbability=0",
   "https://api.dicebear.com/9.x/avataaars/svg?seed=Jordan&top=shortRound&accessories=sunglasses&accessoriesProbability=100&clothing=blazerAndShirt&facialHairProbability=0",
@@ -61,13 +58,10 @@ export const NEUTRAL_AVATARS = [
   "https://api.dicebear.com/9.x/avataaars/svg?seed=Robin&top=winterHat03&clothing=hoodie&facialHairProbability=0",
 ];
 
-export const ALL_AVATARS = [...MALE_AVATARS, ...FEMALE_AVATARS, ...NEUTRAL_AVATARS];
-
-export const normalizeGender = (gender) => {
+const normalizeGender = (gender) => {
   if (!gender || typeof gender !== "string") return "neutral";
   const g = gender.trim().toLowerCase();
 
-  // Female variations
   if (
     g === "female" ||
     g === "f" ||
@@ -80,7 +74,6 @@ export const normalizeGender = (gender) => {
     return "female";
   }
 
-  // Male variations
   if (
     g === "male" ||
     g === "m" ||
@@ -106,8 +99,7 @@ const getHash = (str = "") => {
   return Math.abs(hash);
 };
 
-// Helper function to generate cool avatars with granular gender detection
-export const getDefaultAvatar = (gender, username) => {
+const getDefaultAvatar = (gender, username) => {
   const normGender = normalizeGender(gender);
   const cleanUsername = (username || "instagram").toString().trim().toLowerCase();
   const hash = getHash(cleanUsername);
@@ -131,15 +123,12 @@ const userSchema = new mongoose.Schema(
     },
     name: {
       type: String,
-      min: [2, "Name should be greater than 2 characters!"],
-      max: [20, "Name should be less than 20 characters!"],
     },
     email: {
       type: String,
       unique: true,
       validate: {
         validator: function (value) {
-          // Use a regular expression for email validation
           const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
           return emailRegex.test(value);
         },
@@ -153,11 +142,10 @@ const userSchema = new mongoose.Schema(
     },
     phone: {
       type: String,
-      sparse: true, // Allow multiple documents to have a null value for this field
+      sparse: true,
       validate: {
         validator: function (value) {
           if (value === null || value === undefined || value === "") {
-            // Allow null, undefined, and empty string values
             return true;
           }
 
@@ -170,7 +158,7 @@ const userSchema = new mongoose.Schema(
     password: {
       type: String,
       required: true,
-      min: [8, "A strong password should contain minimum 8 characters!"],
+      minlength: [6, "Password must be at least 6 characters!"],
     },
     dateOfBirth: {
       type: Date,
@@ -196,7 +184,7 @@ const userSchema = new mongoose.Schema(
     },
     bio: {
       type: String,
-      maxLength: [150, "Bio can have 100 characters max!"],
+      maxLength: [150, "Bio can have 150 characters max!"],
     },
     website: {
       type: String,
@@ -245,16 +233,31 @@ const userSchema = new mongoose.Schema(
     ],
     resetPasswordToken: String,
     resetPasswordExpire: Date,
+    resetPasswordAttempts: {
+      type: Number,
+      default: 0,
+    },
+    passwordChangedAt: Date,
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+    toJSON: {
+      // Secrets are stripped from every response that serializes a user
+      transform: (doc, ret) => {
+        delete ret.password;
+        delete ret.resetPasswordToken;
+        delete ret.resetPasswordExpire;
+        delete ret.resetPasswordAttempts;
+        delete ret.passwordChangedAt;
+        return ret;
+      },
+    },
+  }
 );
 
-// Middlewares
-// Hash user password before save using bcrypt library and assign default avatar
-userSchema.pre("save", async function (next) {
+userSchema.pre("save", async function () {
   const user = this;
 
-  // Auto-generate cool avatar according to gender if not set or if using outdated placeholders
   const isPlaceholder =
     !user.profilePic ||
     user.profilePic.trim() === "" ||
@@ -271,50 +274,39 @@ userSchema.pre("save", async function (next) {
   }
 
   if (!user.isModified("password")) {
-    return next();
+    return;
   }
 
-  try {
-    const hashedPassword = await bcrypt.hash(user.password, 12);
-    user.password = hashedPassword;
-    next();
-  } catch (error) {
-    return next(error);
-  }
+  user.password = await bcrypt.hash(user.password, 12);
+  if (!user.isNew) user.passwordChangedAt = new Date();
 });
 
-// JWT Token
 userSchema.methods.getJWTToken = function () {
   return jwt.sign({ id: this._id }, process.env.JWT_Secret, {
     expiresIn: process.env.JWT_Expire,
   });
 };
 
-// user password compare
 userSchema.methods.comparePassword = async function (password) {
   return await bcrypt.compare(password, this.password);
 };
 
-// Generate resetPasswordToken
-userSchema.methods.getResetPasswordToken = async function () {
-  // Generate a random six-digit number
-  const resetToken = Math.floor(100000 + Math.random() * 900000).toString();
+// True when the token was issued before the last password change (iat is in whole seconds)
+userSchema.methods.isTokenStale = function (issuedAt) {
+  if (!this.passwordChangedAt) return false;
+  return issuedAt < Math.floor(this.passwordChangedAt.getTime() / 1000);
+};
 
-  // Hash the resetToken using sha256
-  const hashedResetToken = crypto
-    .createHash("sha256")
-    .update(resetToken)
-    .digest("hex");
+// Creates a 6-digit reset code; only its hash is stored
+userSchema.methods.getResetPasswordToken = function () {
+  const resetToken = crypto.randomInt(100000, 1000000).toString();
 
-  // Update user's resetPasswordToken
-  this.resetPasswordToken = hashedResetToken;
-
-  // Set expiration time
+  this.resetPasswordToken = crypto.createHash("sha256").update(resetToken).digest("hex");
   this.resetPasswordExpire = Date.now() + 5 * 60 * 1000;
+  this.resetPasswordAttempts = 0;
 
   return resetToken;
 };
 
-// Creating model
 const UserModel = mongoose.model("User", userSchema);
 export default UserModel;

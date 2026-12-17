@@ -1,51 +1,36 @@
 import multer from "multer";
-import path from "path";
+import crypto from "crypto";
 import fs from "fs";
+import { ErrorHandler } from "../utils/errorHandler.js";
 
-// Ensure the upload directory exists
 const uploadDir = "./upload/images";
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true }); // Create the directory if it doesn't exist
-}
+fs.mkdirSync(uploadDir, { recursive: true });
 
-// Image Storage Engine
+// so an upload cannot be served back as HTML or script
+const EXTENSIONS = {
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+  "image/gif": ".gif",
+  "video/mp4": ".mp4",
+  "video/quicktime": ".mov",
+};
+
 const storage = multer.diskStorage({
   destination: uploadDir,
   filename: (req, file, cb) => {
-    return cb(
-      null,
-      `${file.fieldname}_${Date.now()}${path.extname(file.originalname)}`
-    );
+    cb(null, `${file.fieldname}_${crypto.randomUUID()}${EXTENSIONS[file.mimetype]}`);
   },
 });
 
-// Define file filter for images and videos
-const fileFilter = function (req, file, cb) {
-  const allowedFileTypes = [
-    "image/jpeg",
-    "image/png",
-    "image/gif",
-    "video/mp4",
-    "video/quicktime",
-  ]; // Define accepted file types
-  if (allowedFileTypes.includes(file.mimetype)) {
-    cb(null, true); // Accept the file
-  } else {
-    cb(
-      new Error(
-        "Error: Only images (JPEG, PNG, GIF) and videos (MP4, MOV) are allowed!"
-      )
-    );
-  }
+const fileFilter = (req, file, cb) => {
+  if (Object.hasOwn(EXTENSIONS, file.mimetype)) return cb(null, true);
+  cb(new ErrorHandler(400, "Only images (JPEG, PNG, GIF) and videos (MP4, MOV) are allowed!"));
 };
 
-// Configure upload middleware
 const upload = multer({
-  storage: storage,
-  fileFilter: fileFilter,
-  limits: {
-    fileSize: 50 * 1024 * 1024, // Set the maximum file size (50MB in this case)
-  },
+  storage,
+  fileFilter,
+  limits: { fileSize: 50 * 1024 * 1024 },
 });
 
 export default upload;
