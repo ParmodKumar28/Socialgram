@@ -7,14 +7,14 @@ import ReelCard from "../../components/reel/ReelCard";
 import { usersSelector } from "../../redux/slices/usersSlice";
 import { postsSelector } from "../../redux/slices/postsSlice";
 import { followersSelector } from "../../redux/slices/followersSlice";
-import { storiesSelector } from "../../redux/slices/storiesSlice";
+import { useStoryGroups } from "../../hooks/useStoryGroups";
 import { postService } from "../../services";
 
 export function ReelsPage() {
   const { userId: currentUserId, signedUser } = useSelector(usersSelector);
   const { savedPostIds = [] } = useSelector(postsSelector);
   const { following = [] } = useSelector(followersSelector);
-  const { feedStories = [] } = useSelector(storiesSelector);
+  const { findStoryGroup } = useStoryGroups();
 
   const [reels, setReels] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -82,12 +82,15 @@ export function ReelsPage() {
     return () => container.removeEventListener("scroll", handleScroll);
   }, [activeIndex, reels.length]);
 
-  const scrollToReel = (index) => {
-    if (index >= 0 && index < reels.length) {
-      const target = containerRef.current?.children[index];
-      target?.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-  };
+  const scrollToReel = useCallback(
+    (index) => {
+      if (index >= 0 && index < reels.length) {
+        const target = containerRef.current?.children[index];
+        target?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    },
+    [reels.length]
+  );
 
   const handleScrollUp = () => {
     scrollToReel(activeIndex - 1);
@@ -101,10 +104,10 @@ export function ReelsPage() {
     const handleKeyDown = (e) => {
       if (e.key === "ArrowDown") {
         e.preventDefault();
-        handleScrollDown();
+        scrollToReel(activeIndex + 1);
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
-        handleScrollUp();
+        scrollToReel(activeIndex - 1);
       } else if (e.key === "m" || e.key === "M") {
         setIsMuted((prev) => !prev);
       }
@@ -112,7 +115,7 @@ export function ReelsPage() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [activeIndex, reels.length]);
+  }, [activeIndex, scrollToReel]);
 
   if (loading) {
     return (
@@ -234,16 +237,7 @@ export function ReelsPage() {
           const isActive = index === activeIndex;
           const isSaved = savedPostIds.includes(reel._id);
 
-          const authorStoryGroup = feedStories.find(
-            (g) =>
-              (g.user?._id || g.user?.id)?.toString() ===
-              (reel.user?._id || reel.user)?.toString()
-          );
-          const authorHasStories = Boolean(
-            authorStoryGroup &&
-              authorStoryGroup.stories &&
-              authorStoryGroup.stories.length > 0
-          );
+          const authorStoryGroup = findStoryGroup(reel.user?._id || reel.user);
 
           return (
             <div
@@ -259,7 +253,6 @@ export function ReelsPage() {
                 signedUser={signedUser}
                 isSaved={isSaved}
                 authorStoryGroup={authorStoryGroup}
-                authorHasStories={authorHasStories}
                 onOpenStory={(group) => setActiveStoryGroup(group)}
                 following={following}
               />

@@ -1,37 +1,27 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useSearchParams, useParams, Link, useNavigate } from "react-router-dom";
-import {
-  IoPaperPlaneOutline,
-  IoSearchOutline,
-  IoClose,
-  IoInformationCircleOutline,
-  IoChevronBack,
-  IoChevronDown,
-  IoCallOutline,
-  IoVideocamOutline,
-} from "react-icons/io5";
+import { useSearchParams, useParams, useNavigate } from "react-router-dom";
+import { IoSearchOutline, IoClose, IoChevronBack, IoChevronDown } from "react-icons/io5";
 import { RiEditBoxLine } from "react-icons/ri";
-import Avatar from "../../components/common/Avatar";
 import StoryViewerModal from "../../components/story/StoryViewerModal";
 import NewChatModal from "../../components/chat/NewChatModal";
 import ChatMessagesList from "../../components/chat/ChatMessagesList";
 import ChatInputBar from "../../components/chat/ChatInputBar";
+import ConversationRow from "../../components/chat/ConversationRow";
+import NotesTray from "../../components/chat/NotesTray";
+import ThreadHeader from "../../components/chat/ThreadHeader";
+import EmptyThread from "../../components/chat/EmptyThread";
+import { useChatThread } from "../../hooks/useChatThread";
+import { useStoryGroups } from "../../hooks/useStoryGroups";
+import { filterConversations } from "../../utils/filterConversations";
 import { usersSelector } from "../../redux/slices/usersSlice";
-import { useSocket } from "../../context/SocketContext";
 import {
   fetchConversationsAsync,
   getOrCreateConversationAsync,
-  fetchMessagesAsync,
-  sendMessageAsync,
   markSeenAsync,
-  deleteMessageAsync,
   setActiveConversation,
   chatSelector,
 } from "../../redux/slices/chatSlice";
-import { storiesSelector } from "../../redux/slices/storiesSlice";
-import { formatTimeAgo } from "../../utils";
-import toast from "react-hot-toast";
 
 export function DirectMessagesPage() {
   const dispatch = useDispatch();
@@ -41,86 +31,40 @@ export function DirectMessagesPage() {
   const targetUserId = searchParams.get("user") || routeUserId;
 
   const { signedUser, userId: currentUserId } = useSelector(usersSelector);
-  const {
-    conversations = [],
-    activeConversation,
-    messages = [],
-    loadingConversations,
-    loadingMessages,
-    sendingMessage,
-  } = useSelector(chatSelector);
-  const { feedStories = [] } = useSelector(storiesSelector);
+  const { conversations = [], activeConversation, loadingConversations } = useSelector(chatSelector);
+  const { feedStories, findStoryGroup } = useStoryGroups();
+  const thread = useChatThread(activeConversation);
 
-  const [messageText, setMessageText] = useState("");
-  const [selectedFile, setSelectedFile] = useState(null);
-  const [filePreview, setFilePreview] = useState(null);
-  const [showEmoji, setShowEmoji] = useState(false);
   const [showNewChatModal, setShowNewChatModal] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeStoryGroup, setActiveStoryGroup] = useState(null);
-
-  const messagesContainerRef = useRef(null);
-  const messagesEndRef = useRef(null);
-  const isNearBottomRef = useRef(true);
-  const prevChatIdRef = useRef(null);
-  const prevMessagesLengthRef = useRef(0);
-  const fileInputRef = useRef(null);
-  const messageInputRef = useRef(null);
-  const {
-    isOnline,
-    typingUsers,
-    sendTyping,
-    sendStopTyping,
-    sendMarkSeen,
-  } = useSocket();
-
-  const typingTimeoutRef = useRef(null);
-
-  const activeParticipant =
-    activeConversation?.participant ||
-    activeConversation?.participants?.find(
-      (p) => (p?._id || p)?.toString() !== currentUserId?.toString()
-    ) ||
-    activeConversation?.participants?.[0] ||
-    null;
-  const activeUsername =
-    activeParticipant?.username || activeParticipant?.name || "User";
 
   useEffect(() => {
     dispatch(fetchConversationsAsync());
   }, [dispatch]);
 
+  const openUserChat = async (userId, options) => {
+    const res = await dispatch(getOrCreateConversationAsync(userId));
+    if (res.payload?._id) {
+      dispatch(setActiveConversation(res.payload));
+      navigate(`/messages/${res.payload._id}`, options);
+    }
+  };
+
+  // Opens the conversation named by the URL. It must not rerun when the list refreshes.
   useEffect(() => {
     if (chatId && chatId !== "inbox") {
       const existing = conversations.find((c) => c._id === chatId);
-      if (existing) {
-        dispatch(setActiveConversation(existing));
-        dispatch(fetchMessagesAsync(existing._id));
-      } else {
-        dispatch(fetchMessagesAsync(chatId)).then((res) => {
-          if (res.payload?.messages) {
-            const found = conversations.find((c) => c._id === chatId);
-            if (found) {
-              dispatch(setActiveConversation(found));
-            } else {
-              dispatch(setActiveConversation({ _id: chatId }));
-            }
-          }
-        });
-      }
+      dispatch(setActiveConversation(existing || { _id: chatId }));
     } else if (targetUserId && targetUserId !== currentUserId) {
-      dispatch(getOrCreateConversationAsync(targetUserId)).then((res) => {
-        if (res.payload?._id) {
-          dispatch(setActiveConversation(res.payload));
-          dispatch(fetchMessagesAsync(res.payload._id));
-          navigate(`/messages/${res.payload._id}`, { replace: true });
-        }
-      });
+      openUserChat(targetUserId, { replace: true });
     } else {
       dispatch(setActiveConversation(null));
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chatId, targetUserId, currentUserId, dispatch, navigate]);
 
+  // Fills in the participant once the conversation list has loaded
   useEffect(() => {
     if (chatId && chatId !== "inbox" && conversations.length > 0) {
       const existing = conversations.find((c) => c._id === chatId);
@@ -130,195 +74,7 @@ export function DirectMessagesPage() {
     }
   }, [chatId, conversations, activeConversation, dispatch]);
 
-  useEffect(() => {
-    if (activeConversation?._id) {
-      dispatch(fetchMessagesAsync(activeConversation._id));
-      dispatch(markSeenAsync(activeConversation._id));
-
-      const recipientId = activeParticipant?._id || activeParticipant?.id;
-      if (recipientId) {
-        sendMarkSeen({ conversationId: activeConversation._id, recipientId });
-      }
-    }
-  }, [dispatch, activeConversation?._id, activeParticipant?._id, sendMarkSeen]);
-
-  useEffect(() => {
-    if (!activeConversation?._id || messages.length === 0) return;
-
-    const lastMsg = messages[messages.length - 1];
-    if (!lastMsg) return;
-
-    const senderId = (lastMsg.sender?._id || lastMsg.sender)?.toString();
-    const myId = currentUserId?.toString();
-
-    if (senderId && senderId !== myId && !lastMsg.seen) {
-      dispatch(markSeenAsync(activeConversation._id));
-      const recipientId =
-        activeParticipant?._id || activeParticipant?.id || senderId;
-      if (recipientId) {
-        sendMarkSeen({ conversationId: activeConversation._id, recipientId });
-      }
-    }
-  }, [
-    messages,
-    activeConversation?._id,
-    currentUserId,
-    activeParticipant?._id,
-    activeParticipant?.id,
-    dispatch,
-    sendMarkSeen,
-  ]);
-
-  // Handle scroll position to prevent jumping when user scrolls up
-  const handleScroll = useCallback(() => {
-    if (!messagesContainerRef.current) return;
-    const { scrollTop, scrollHeight, clientHeight } = messagesContainerRef.current;
-    isNearBottomRef.current = scrollHeight - scrollTop - clientHeight < 120;
-  }, []);
-
-  const scrollToBottom = useCallback((behavior = "smooth") => {
-    if (messagesContainerRef.current) {
-      messagesContainerRef.current.scrollTo({
-        top: messagesContainerRef.current.scrollHeight,
-        behavior,
-      });
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!activeConversation?._id) {
-      prevChatIdRef.current = null;
-      prevMessagesLengthRef.current = 0;
-      return;
-    }
-
-    const isNewChat = prevChatIdRef.current !== activeConversation._id;
-    const hasNewMessage = messages.length > prevMessagesLengthRef.current;
-
-    if (isNewChat) {
-      prevChatIdRef.current = activeConversation._id;
-      isNearBottomRef.current = true;
-      setTimeout(() => scrollToBottom("auto"), 60);
-    } else if (hasNewMessage && isNearBottomRef.current) {
-      scrollToBottom("smooth");
-    }
-
-    prevMessagesLengthRef.current = messages.length;
-  }, [messages, activeConversation?._id, scrollToBottom]);
-
-  const handleFileChange = (e) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setSelectedFile(file);
-      setFilePreview(URL.createObjectURL(file));
-    }
-  };
-
-  const handleRemoveFile = () => {
-    setSelectedFile(null);
-    if (filePreview) URL.revokeObjectURL(filePreview);
-    setFilePreview(null);
-  };
-
-  const handleInputChange = (e) => {
-    const text = e.target.value;
-    setMessageText(text);
-
-    const recipient = activeConversation?.participant;
-    const recipientId = recipient?._id || recipient?.id;
-    if (activeConversation?._id && recipientId) {
-      sendTyping({
-        conversationId: activeConversation._id,
-        recipientId,
-        username: signedUser?.username,
-      });
-
-      if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
-      typingTimeoutRef.current = setTimeout(() => {
-        sendStopTyping({
-          conversationId: activeConversation._id,
-          recipientId,
-        });
-      }, 2000);
-    }
-  };
-
-  const handleSendMessage = async (textToSend = null) => {
-    const textContent = textToSend !== null ? textToSend : messageText.trim();
-    if ((!textContent && !selectedFile) || sendingMessage) return;
-
-    const recipient = activeConversation?.participant;
-    const recipientId = recipient?._id || recipient?.id;
-    if (!recipientId) return;
-
-    if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
-    if (activeConversation?._id) {
-      sendStopTyping({
-        conversationId: activeConversation._id,
-        recipientId,
-      });
-    }
-
-    const formData = new FormData();
-    formData.append("recipientId", recipientId);
-    if (textContent) {
-      formData.append("text", textContent);
-    }
-    if (selectedFile) {
-      formData.append("media", selectedFile);
-      formData.append(
-        "mediaType",
-        selectedFile.type.startsWith("video") ? "video" : "image"
-      );
-    }
-
-    const currentText = messageText;
-    setMessageText("");
-    handleRemoveFile();
-    setShowEmoji(false);
-
-    try {
-      await dispatch(sendMessageAsync(formData)).unwrap();
-      setTimeout(() => scrollToBottom("smooth"), 50);
-    } catch (err) {
-      setMessageText(currentText);
-    }
-  };
-
-  const handleSendHeart = () => {
-    handleSendMessage("❤️");
-  };
-
-  const handleUnsendMessage = async (messageId) => {
-    if (window.confirm("Unsend this message?")) {
-      try {
-        await dispatch(deleteMessageAsync(messageId)).unwrap();
-        dispatch(fetchConversationsAsync());
-      } catch (err) {
-        console.error("Failed to unsend message:", err);
-      }
-    }
-  };
-
-  const filteredConversations = conversations.filter((conv) => {
-    const name = conv.participant?.name || "";
-    const uname = conv.participant?.username || "";
-    return (
-      name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      uname.toLowerCase().includes(searchQuery.toLowerCase())
-    );
-  });
-
-  const activeStoryGroupItem = feedStories.find(
-    (g) =>
-      (g.user?._id || g.user?.id)?.toString() ===
-      (activeParticipant?._id || activeParticipant?.id)?.toString()
-  );
-  const activeParticipantHasStory = Boolean(
-    activeStoryGroupItem &&
-      activeStoryGroupItem.stories &&
-      activeStoryGroupItem.stories.length > 0
-  );
+  const filteredConversations = filterConversations(conversations, searchQuery);
 
   return (
     <div className="w-full h-[100dvh] max-h-[100dvh] bg-white flex overflow-hidden select-none">
@@ -358,54 +114,7 @@ export function DirectMessagesPage() {
           </button>
         </div>
 
-        <div className="px-5 py-3 border-b border-gray-100 flex items-center space-x-4 overflow-x-auto scrollbar-none">
-          <div className="flex flex-col items-center flex-shrink-0 cursor-pointer group">
-            <div className="relative mb-1">
-              <div className="w-14 h-14 rounded-full overflow-hidden border border-gray-200">
-                <Avatar
-                  src={signedUser?.profilePic}
-                  alt={signedUser?.username}
-                  gender={signedUser?.gender}
-                  username={signedUser?.username}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 bg-gray-100 text-[10px] text-gray-500 font-medium px-2 py-0.5 rounded-full border border-gray-200 shadow-2xs whitespace-nowrap">
-                + Note...
-              </span>
-            </div>
-            <span className="text-[11px] text-gray-500 truncate max-w-[60px]">
-              Your note
-            </span>
-          </div>
-
-          {feedStories.slice(0, 4).map((storyGroup) => {
-            const u = storyGroup.user;
-            const uname = u?.username || "friend";
-            return (
-              <div
-                key={u?._id || uname}
-                onClick={() => setActiveStoryGroup(storyGroup)}
-                className="flex flex-col items-center flex-shrink-0 cursor-pointer group"
-              >
-                <div className="relative mb-1">
-                  <div className="w-14 h-14 rounded-full p-[2px] ig-story-ring flex-shrink-0">
-                    <Avatar
-                      src={u?.profilePic}
-                      alt={uname}
-                      gender={u?.gender}
-                      username={uname}
-                      className="w-full h-full rounded-full object-cover border-2 border-white bg-white"
-                    />
-                  </div>
-                </div>
-                <span className="text-[11px] text-gray-700 truncate max-w-[60px]">
-                  {uname}
-                </span>
-              </div>
-            );
-          })}
-        </div>
+        <NotesTray signedUser={signedUser} storyGroups={feedStories} onOpenStory={setActiveStoryGroup} />
 
         <div className="flex items-center justify-between px-5 pt-3 pb-1 text-xs font-semibold text-gray-900">
           <span>Messages</span>
@@ -440,124 +149,20 @@ export function DirectMessagesPage() {
               Loading messages...
             </div>
           ) : filteredConversations.length > 0 ? (
-            filteredConversations.map((conv) => {
-              const participant = conv.participant;
-              const uname = participant?.username || participant?.name || "User";
-              const lastMsgText =
-                conv.lastMessage?.text ||
-                (conv.lastMessage?.media ? "Sent an attachment" : "Started a chat");
-              const isSelected = activeConversation?._id === conv._id;
-              const isLastMsgMine =
-                (conv.lastMessage?.sender?._id || conv.lastMessage?.sender)?.toString() ===
-                currentUserId?.toString();
-              const hasUnread = !isLastMsgMine && (conv.unreadCount || 0) > 0;
-              const isPartnerOnline = isOnline(participant?._id || participant?.id);
-              const isConvTyping =
-                typingUsers[conv._id]?.senderId?.toString() ===
-                (participant?._id || participant?.id)?.toString();
-
-              const partStoryGroup = feedStories.find(
-                (g) =>
-                  (g.user?._id || g.user?.id)?.toString() ===
-                  (participant?._id || participant?.id)?.toString()
-              );
-              const hasStory = Boolean(
-                partStoryGroup &&
-                  partStoryGroup.stories &&
-                  partStoryGroup.stories.length > 0
-              );
-
-              return (
-                <div
-                  key={conv._id}
-                  onClick={() => {
-                    dispatch(setActiveConversation(conv));
-                    dispatch(markSeenAsync(conv._id));
-                    navigate(`/messages/${conv._id}`);
-                  }}
-                  className={`flex items-center justify-between px-5 py-3.5 hover:bg-[#FAFAFA] transition cursor-pointer ${
-                    isSelected ? "bg-[#EFEFEF]/80" : ""
-                  }`}
-                >
-                  <div className="flex items-center space-x-3.5 min-w-0 flex-1">
-                    <div className="relative flex-shrink-0">
-                      {hasStory ? (
-                        <div
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setActiveStoryGroup(partStoryGroup);
-                          }}
-                          className="w-14 h-14 rounded-full p-[2px] ig-story-ring flex-shrink-0 cursor-pointer hover:scale-105 transition-transform"
-                        >
-                          <Avatar
-                            src={participant?.profilePic}
-                            alt={uname}
-                            gender={participant?.gender}
-                            username={uname}
-                            className="w-full h-full rounded-full object-cover border-2 border-white bg-white"
-                          />
-                        </div>
-                      ) : (
-                        <div className="w-14 h-14 rounded-full overflow-hidden flex-shrink-0">
-                          <Avatar
-                            src={participant?.profilePic}
-                            alt={uname}
-                            gender={participant?.gender}
-                            username={uname}
-                            className="w-full h-full rounded-full object-cover"
-                          />
-                        </div>
-                      )}
-
-                      {isPartnerOnline && (
-                        <span
-                          className="absolute bottom-0.5 right-0.5 w-3.5 h-3.5 bg-[#10B981] border-2 border-white rounded-full shadow-xs ring-1 ring-black/5"
-                          title="Active now"
-                        />
-                      )}
-                    </div>
-
-                    <div className="flex flex-col min-w-0 flex-1 leading-snug">
-                      <span
-                        className={`text-sm truncate ${
-                          hasUnread
-                            ? "font-bold text-gray-900"
-                            : "font-medium text-gray-900"
-                        }`}
-                      >
-                        {uname}
-                      </span>
-                      <div className="flex items-center space-x-1.5 mt-0.5">
-                        {isConvTyping ? (
-                          <span className="text-xs text-[#0095F6] font-semibold flex items-center space-x-1 animate-pulse">
-                            <span>Typing...</span>
-                          </span>
-                        ) : (
-                          <>
-                            <span
-                              className={`text-xs truncate max-w-[170px] ${
-                                hasUnread
-                                  ? "font-semibold text-black"
-                                  : "text-gray-500"
-                              }`}
-                            >
-                              {lastMsgText}
-                            </span>
-                            <span className="text-[11px] text-gray-400 flex-shrink-0">
-                              • {formatTimeAgo(conv.updatedAt || conv.createdAt)}
-                            </span>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {hasUnread && (
-                    <div className="w-2.5 h-2.5 rounded-full bg-[#0095F6] ml-2 flex-shrink-0" />
-                  )}
-                </div>
-              );
-            })
+            filteredConversations.map((conv) => (
+              <ConversationRow
+                key={conv._id}
+                conversation={conv}
+                isSelected={activeConversation?._id === conv._id}
+                storyGroup={findStoryGroup(conv.participant?._id || conv.participant?.id)}
+                onOpenStory={setActiveStoryGroup}
+                onClick={() => {
+                  dispatch(setActiveConversation(conv));
+                  dispatch(markSeenAsync(conv._id));
+                  navigate(`/messages/${conv._id}`);
+                }}
+              />
+            ))
           ) : (
             <div className="p-8 text-center text-xs text-gray-400">
               {searchQuery ? "No conversations found" : "No messages yet"}
@@ -573,154 +178,22 @@ export function DirectMessagesPage() {
       >
         {activeConversation ? (
           <div className="flex-1 flex flex-col h-full overflow-hidden">
-            <div className="flex items-center justify-between px-3 sm:px-5 py-2.5 sm:py-3.5 border-b border-gray-200 bg-white flex-shrink-0 z-20">
-              <div className="flex items-center space-x-2 sm:space-x-3.5 min-w-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    dispatch(setActiveConversation(null));
-                    navigate("/messages");
-                  }}
-                  className="md:hidden p-1.5 -ml-1 text-gray-800 hover:text-black cursor-pointer rounded-full hover:bg-gray-100 transition flex items-center justify-center flex-shrink-0"
-                  aria-label="Back to conversations"
-                >
-                  <IoChevronBack className="text-2xl" />
-                </button>
-
-                {activeParticipantHasStory ? (
-                  <div
-                    onClick={() => setActiveStoryGroup(activeStoryGroupItem)}
-                    className="w-11 h-11 rounded-full p-[2px] ig-story-ring flex-shrink-0 cursor-pointer hover:scale-105 transition-transform"
-                    title={`View ${activeUsername}'s story`}
-                  >
-                    <Avatar
-                      src={activeParticipant?.profilePic}
-                      alt={activeUsername}
-                      gender={activeParticipant?.gender}
-                      username={activeUsername}
-                      className="w-full h-full rounded-full object-cover border border-white bg-white"
-                    />
-                  </div>
-                ) : (
-                  <Link
-                    to={`/profile/${activeParticipant?._id || ""}`}
-                    className="w-11 h-11 rounded-full overflow-hidden flex-shrink-0"
-                  >
-                    <Avatar
-                      src={activeParticipant?.profilePic}
-                      alt={activeUsername}
-                      gender={activeParticipant?.gender}
-                      username={activeUsername}
-                      className="w-full h-full rounded-full object-cover"
-                    />
-                  </Link>
-                )}
-
-                <Link
-                  to={`/profile/${activeParticipant?._id || ""}`}
-                  className="flex flex-col min-w-0 py-0.5 justify-center"
-                >
-                  <span className="font-bold text-sm text-gray-900 hover:underline truncate leading-tight">
-                    {activeUsername}
-                  </span>
-                  <span className="text-xs leading-normal flex items-center space-x-1.5 min-h-[18px]">
-                    {typingUsers[activeConversation?._id]?.senderId?.toString() ===
-                    (activeParticipant?._id || activeParticipant?.id)?.toString() ? (
-                      <span className="text-[#0095F6] font-semibold flex items-center space-x-1 animate-pulse">
-                        <span>typing...</span>
-                      </span>
-                    ) : isOnline(activeParticipant?._id || activeParticipant?.id) ? (
-                      <>
-                        <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block shadow-2xs flex-shrink-0" />
-                        <span className="text-emerald-600 font-semibold truncate">Active now</span>
-                      </>
-                    ) : (
-                      <span className="text-gray-400 truncate">
-                        {activeParticipant?.name || "Offline"}
-                      </span>
-                    )}
-                  </span>
-                </Link>
-              </div>
-
-              <div className="flex items-center space-x-3 text-gray-800">
-                <button
-                  type="button"
-                  onClick={() => toast("Audio calling coming soon!", { icon: "📞" })}
-                  className="p-2 hover:text-gray-500 rounded-full transition cursor-pointer"
-                  title="Audio call"
-                  aria-label="Audio call"
-                >
-                  <IoCallOutline className="text-2xl" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => toast("Video calling coming soon!", { icon: "📹" })}
-                  className="p-2 hover:text-gray-500 rounded-full transition cursor-pointer"
-                  title="Video call"
-                  aria-label="Video call"
-                >
-                  <IoVideocamOutline className="text-2xl" />
-                </button>
-                <Link
-                  to={`/profile/${activeParticipant?._id || ""}`}
-                  className="p-2 hover:text-gray-500 rounded-full transition"
-                  title="Details"
-                  aria-label="Details"
-                >
-                  <IoInformationCircleOutline className="text-2xl" />
-                </Link>
-              </div>
-            </div>
-
-            <ChatMessagesList
-              messages={messages}
-              currentUserId={currentUserId}
-              loadingMessages={loadingMessages}
-              activeParticipant={activeParticipant}
-              activeUsername={activeUsername}
-              activeConversationId={activeConversation?._id}
-              typingUsers={typingUsers}
-              onUnsendMessage={handleUnsendMessage}
-              messagesContainerRef={messagesContainerRef}
-              messagesEndRef={messagesEndRef}
-              handleScroll={handleScroll}
+            <ThreadHeader
+              conversationId={activeConversation._id}
+              participant={thread.participant}
+              username={thread.participantName}
+              storyGroup={findStoryGroup(thread.participantId)}
+              onOpenStory={setActiveStoryGroup}
+              onBack={() => {
+                dispatch(setActiveConversation(null));
+                navigate("/messages");
+              }}
             />
-
-            <ChatInputBar
-              messageText={messageText}
-              setMessageText={setMessageText}
-              handleInputChange={handleInputChange}
-              handleSendMessage={handleSendMessage}
-              handleSendHeart={handleSendHeart}
-              selectedFile={selectedFile}
-              filePreview={filePreview}
-              handleFileChange={handleFileChange}
-              handleRemoveFile={handleRemoveFile}
-              sendingMessage={sendingMessage}
-              showEmoji={showEmoji}
-              setShowEmoji={setShowEmoji}
-              messageInputRef={messageInputRef}
-              fileInputRef={fileInputRef}
-            />
+            <ChatMessagesList {...thread.listProps} />
+            <ChatInputBar {...thread.inputProps} />
           </div>
         ) : (
-          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-white">
-            <div className="w-24 h-24 rounded-full border-2 border-gray-900 flex items-center justify-center mb-4">
-              <IoPaperPlaneOutline className="text-5xl text-gray-900 translate-x-1 -translate-y-0.5" />
-            </div>
-            <h2 className="text-xl font-bold text-gray-900 mb-1">Your messages</h2>
-            <p className="text-sm text-gray-500 max-w-xs mb-6">
-              Send private photos and messages to a friend or group.
-            </p>
-            <button
-              type="button"
-              onClick={() => setShowNewChatModal(true)}
-              className="bg-[#0095F6] hover:bg-[#1877F2] text-white font-semibold text-sm px-5 py-2 rounded-xl transition shadow-xs cursor-pointer active:scale-95"
-            >
-              Send message
-            </button>
-          </div>
+          <EmptyThread onNewMessage={() => setShowNewChatModal(true)} />
         )}
       </div>
 
@@ -730,17 +203,7 @@ export function DirectMessagesPage() {
           onSelectUser={(selectedUser) => {
             setShowNewChatModal(false);
             const uid = selectedUser?._id || selectedUser?.id;
-            if (uid) {
-              dispatch(getOrCreateConversationAsync(uid)).then(
-                (res) => {
-                  if (res.payload?._id) {
-                    dispatch(setActiveConversation(res.payload));
-                    dispatch(fetchMessagesAsync(res.payload._id));
-                    navigate(`/messages/${res.payload._id}`);
-                  }
-                }
-              );
-            }
+            if (uid) openUserChat(uid);
           }}
         />
       )}

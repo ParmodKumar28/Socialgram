@@ -15,7 +15,7 @@ import {
   sendMessageAsync,
 } from "../../redux/slices/chatSlice";
 import { userService, followerService } from "../../services";
-import { useSocket } from "../../context/SocketContext";
+import { useSocket } from "../../context/useSocket";
 import toast from "react-hot-toast";
 
 export function SharePostModal({ post, isOpen, onClose }) {

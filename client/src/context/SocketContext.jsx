@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { usersSelector } from "../redux/slices/usersSlice";
 import Avatar from "../components/common/Avatar";
@@ -24,9 +24,9 @@ import {
   sendStopTypingNotification,
   sendMarkSeenNotification,
 } from "../services/socketService";
+import { SocketContext } from "./useSocket";
 import toast from "react-hot-toast";
 
-const SocketContext = createContext(null);
 
 export function SocketProvider({ children }) {
   const dispatch = useDispatch();
@@ -290,13 +290,3 @@ export function SocketProvider({ children }) {
     <SocketContext.Provider value={value}>{children}</SocketContext.Provider>
   );
 }
-
-export const useSocket = () => {
-  const context = useContext(SocketContext);
-  if (!context) {
-    throw new Error("useSocket must be used within a SocketProvider");
-  }
-  return context;
-};
-
-export default SocketContext;
