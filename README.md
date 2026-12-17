@@ -9,10 +9,10 @@ A modern, pixel-perfect, and feature-rich full-stack social network built with *
 [![Redux Toolkit](https://img.shields.io/badge/Redux_Toolkit-2.2-764ABC?style=for-the-badge&logo=redux&logoColor=white)](https://redux-toolkit.js.org/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
 [![Socket.IO](https://img.shields.io/badge/Socket.io-4.8-010101?style=for-the-badge&logo=socketdotio&logoColor=white)](https://socket.io/)
-[![Node.js](https://img.shields.io/badge/Node.js-18+-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-20.19+-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![Express](https://img.shields.io/badge/Express-4.21-000000?style=for-the-badge&logo=express&logoColor=white)](https://expressjs.com/)
 [![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose-47A248?style=for-the-badge&logo=mongodb&logoColor=white)](https://www.mongodb.com/)
-[![Cloudinary](https://img.shields.io/badge/Cloudinary-Media_CDN-3448C5?style=for-the-badge&logo=cloudinary&logoColor=white)](https://cloudinary.com/)
+[![ImageKit](https://img.shields.io/badge/ImageKit-Media_CDN-0450D5?style=for-the-badge)](https://imagekit.io/)
 
 </div>
 
@@ -52,7 +52,8 @@ A modern, pixel-perfect, and feature-rich full-stack social network built with *
 ### 🛡️ Enterprise-Grade Security Architecture
 - **JWT Handshake Authentication**: Authenticated WebSocket connections and Bearer token API validation.
 - **Rate Limiting Protection**:
-  - `authLimiter`: 100 attempts / 15 mins on `/signin`, `/signup`, and `/forgotPassword` against brute-force attacks.
+  - `authLimiter`: 100 attempts / 15 mins on `/signin` and `/signup` against brute-force attacks.
+  - `passwordResetLimiter`: 20 attempts / 15 mins on password reset; each code also locks after 5 wrong tries.
   - `contentCreationLimiter`: 300 requests / 15 mins on posts, comments, stories, and messages to prevent spam.
   - `generalApiLimiter`: 3000 requests / 15 mins (~200 req/min) global baseline against scraping and DoS.
 - **Security Headers & CORS**: `helmet` HTTP headers (`X-Content-Type-Options`, `X-Frame-Options`) and production origin lock.
@@ -70,7 +71,7 @@ A modern, pixel-perfect, and feature-rich full-stack social network built with *
 [![Vite](https://img.shields.io/badge/Vite_5-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
 [![Redux Toolkit](https://img.shields.io/badge/Redux_Toolkit-764ABC?style=for-the-badge&logo=redux&logoColor=white)](https://redux-toolkit.js.org/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
-[![React Router](https://img.shields.io/badge/React_Router_6-CA4245?style=for-the-badge&logo=react-router&logoColor=white)](https://reactrouter.com/)
+[![React Router](https://img.shields.io/badge/React_Router_7-CA4245?style=for-the-badge&logo=react-router&logoColor=white)](https://reactrouter.com/)
 [![React Hot Toast](https://img.shields.io/badge/React_Hot_Toast-FF3E00?style=for-the-badge&logo=buzzfeed&logoColor=white)](https://react-hot-toast.com/)
 
 ### ⚙️ Backend & API Engine
@@ -79,7 +80,7 @@ A modern, pixel-perfect, and feature-rich full-stack social network built with *
 [![Socket.io](https://img.shields.io/badge/Socket.IO_4.8-010101?style=for-the-badge&logo=socketdotio&logoColor=white)](https://socket.io/)
 [![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=for-the-badge&logo=mongodb&logoColor=white)](https://www.mongodb.com/)
 [![Mongoose](https://img.shields.io/badge/Mongoose_ODM-880000?style=for-the-badge&logo=mongoose&logoColor=white)](https://mongoosejs.com/)
-[![Cloudinary](https://img.shields.io/badge/Cloudinary_CDN-3448C5?style=for-the-badge&logo=cloudinary&logoColor=white)](https://cloudinary.com/)
+[![ImageKit](https://img.shields.io/badge/ImageKit_CDN-0450D5?style=for-the-badge)](https://imagekit.io/)
 
 ### 🛡️ Security & Defensive Controls
 [![Helmet](https://img.shields.io/badge/Helmet.js-000000?style=for-the-badge&logo=shield&logoColor=white)](https://helmetjs.github.io/)
@@ -99,7 +100,7 @@ A modern, pixel-perfect, and feature-rich full-stack social network built with *
 | **Real-Time Engine**| `Socket.IO 4.8` | Bi-directional WebSocket channels for instant direct messages, typing indicators, and toasts |
 | **API Server** | `Express.js` + `Node.js` | RESTful modular micro-architecture with domain-driven controllers and repositories |
 | **Database & ODM** | `MongoDB` + `Mongoose` | Scalable NoSQL schema with relational population, indexes, and aggregation pipelines |
-| **Media Delivery** | `Cloudinary CDN` | Fast, cloud-optimized video and image storage with automatic format transformations |
+| **Media Delivery** | `ImageKit CDN` | Fast, cloud-optimized video and image storage with automatic format transformations |
 | **Security Shield** | `Helmet` + `Rate Limit` | Defense-in-depth HTTP headers, anti-scraping, anti-brute-force, and IDOR protection |
 | **Mailing Service** | `Nodemailer` | Automated password reset dispatch and transactional welcome emails |
 
@@ -129,7 +130,7 @@ Instagram/
 │
 ├── server/                     # Backend REST API & WebSocket Server
 │   ├── src/
-│   │   ├── config/             # Database connection & Cloudinary setup
+│   │   ├── config/             # Database connection & CORS setup
 │   │   ├── features/           # Modular Domain Architecture
 │   │   │   ├── chat/           # Real-time conversations & direct messages
 │   │   │   ├── comments/       # Nested comments & reply threads
@@ -151,9 +152,9 @@ Instagram/
 ## 🚀 Quick Start Guide
 
 ### Prerequisites
-- **Node.js** (v18.x or higher)
+- **Node.js** (v20.19 or higher)
 - **MongoDB** (Local MongoDB instance or Atlas URI)
-- **Cloudinary Account** (for media storage)
+- **ImageKit Account** (for media storage, or set `STORAGE_TYPE=local`)
 
 ---
 
@@ -167,30 +168,19 @@ cd Instagram
 
 ### 2. Configure Environment Variables
 
-Create `.env` in the `server/` directory:
+Copy `server/.env.example` to `server/.env` and fill in the values:
 
-```env
-PORT=8000
-MONGODB_URI=mongodb://localhost:27017/instagram
-JWT_Secret=your_strong_jwt_secret_key
-JWT_Expire=7d
-
-# Cloudinary Storage
-CLOUD_NAME=your_cloudinary_cloud_name
-CLOUD_API_KEY=your_cloudinary_api_key
-CLOUD_API_SECRET=your_cloudinary_api_secret
-
-# Email Configuration (Optional for Password Reset)
-SMTP_SERVICE=gmail
-SMTP_MAIL=your_email@gmail.com
-SMTP_PASSWORD=your_app_password
+```bash
+cp server/.env.example server/.env
 ```
 
-Create `.env` in the `client/` directory:
+Copy `client/.env.example` to `client/.env`:
 
-```env
-VITE_API_URL=http://localhost:8000/api
+```bash
+cp client/.env.example client/.env
 ```
+
+In production, set `NODE_ENV=production` and list your frontend URL in `CLIENT_URL`.
 
 ---
 
@@ -237,12 +227,12 @@ npm run dev
 |---|---|---|---|
 | `POST` | `/api/user/signup` | Register new account | 100 / 15m |
 | `POST` | `/api/user/signin` | Log in and receive JWT | 100 / 15m |
-| `POST` | `/api/user/forgotPassword` | Request password reset code | 100 / 15m |
-| `POST` | `/api/user/resetPassword` | Verify code and set new password | 100 / 15m |
-| `GET` | `/api/user/user-data` | Fetch logged-in user profile | Global |
-| `PUT` | `/api/user/update-user` | Update bio, profile pic, gender | Global |
+| `POST` | `/api/user/forgot-password-otp` | Request password reset code | 20 / 15m |
+| `PUT` | `/api/user/reset-password` | Verify email and code, set new password | 20 / 15m |
+| `GET` | `/api/user/user-data/:userId` | Fetch a user profile | Global |
+| `PUT` | `/api/user/update-profile` | Update profile fields | Global |
 
-### 💬 Messages & Chat (`/api/chat`, `/api/message`)
+### 💬 Messages & Chat (`/api/chat`)
 | Method | Endpoint | Description | Rate Limit |
 |---|---|---|---|
 | `GET` | `/api/chat/conversations` | Get user's conversation list | Global |
@@ -264,8 +254,8 @@ npm run dev
 |---|---|---|---|
 | `GET` | `/api/story/feed` | Get active 24h stories from following | Global |
 | `POST` | `/api/story/create` | Upload new photo or video story | 300 / 15m |
-| `POST` | `/api/story/like/:id` | Like / unlike story | Global |
-| `POST` | `/api/story/reply/:id` | Reply directly to story | 300 / 15m |
+| `POST` | `/api/story/:id/like` | Like / unlike story | Global |
+| `POST` | `/api/story/:id/reply` | Reply directly to story | Global |
 
 ---
 
