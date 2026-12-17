@@ -1,6 +1,3 @@
-// Creating user schema here and model
-// Imports
-
 import mongoose from "mongoose";
 
 const postsSchema = new mongoose.Schema(
@@ -15,7 +12,7 @@ const postsSchema = new mongoose.Schema(
     },
     caption: {
       type: String,
-      max: [100, "Content should be not greater than 100 characters!"],
+      maxLength: [2200, "Caption should be not greater than 2200 characters!"],
     },
     tags: [
       {
@@ -43,8 +40,6 @@ const postsSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Creating model here
 const PostModel = mongoose.model("Post", postsSchema);
 
-// Exporting the post schema
 export default PostModel;

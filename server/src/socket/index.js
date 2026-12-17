@@ -1,220 +1,123 @@
 import { Server } from "socket.io";
 import jwt from "jsonwebtoken";
+import { corsOrigin } from "../config/cors.js";
+import UserModel from "../features/user/model/user.schema.js";
+import { ConversationModel } from "../features/chat/model/chat.schema.js";
+import { isObjectId } from "../utils/request.js";
 
 let io = null;
 
-// Multi-device socket mapping: userId -> Set of socketIds
+// userId -> Set of socket ids (one per open tab or device)
 const userSockets = new Map();
-// Reverse mapping: socketId -> userId
-const socketToUser = new Map();
 
-/**
- * Initialize Socket.IO with HTTP Server
- * @param {import("http").Server} httpServer
- */
+const onlineUsers = () => Array.from(userSockets.keys());
+
+// Returns the other members of a conversation, or null if the user is not in it
+const getPeers = async (socket, conversationId) => {
+  if (!isObjectId(conversationId)) return null;
+
+  const cache = socket.data.peers;
+  if (!cache.has(conversationId)) {
+    const conversation = await ConversationModel.findOne({
+      _id: conversationId,
+      participants: socket.data.userId,
+    }).select("participants");
+    if (!conversation) return null;
+    cache.set(
+      conversationId,
+      conversation.participants.map(String).filter((id) => id !== socket.data.userId)
+    );
+  }
+  return cache.get(conversationId);
+};
+
+export const emitToUser = (userId, event, data) => {
+  if (!io || !userId) return;
+  io.to(`user_${userId.toString()}`).emit(event, data);
+};
+
+export const disconnectUser = (userId) => {
+  io?.in(`user_${userId.toString()}`).disconnectSockets(true);
+};
+
+// Forwards a chat event to the other members, only if the sender belongs to the conversation
+const relay = (socket, clientEvent, serverEvent, buildPayload) => {
+  socket.on(clientEvent, async (data) => {
+    try {
+      const conversationId = data?.conversationId;
+      const peers = await getPeers(socket, conversationId);
+      if (!peers) return;
+
+      const payload = { conversationId, ...buildPayload(socket.data.userId, data) };
+      peers.forEach((peerId) => emitToUser(peerId, serverEvent, payload));
+    } catch (error) {
+      console.error(`Socket ${clientEvent} failed:`, error.message);
+    }
+  });
+};
+
 export const initSocket = (httpServer) => {
   io = new Server(httpServer, {
-    cors: {
-      origin: (origin, callback) => {
-        // Allow connections from valid origins
-        callback(null, true);
-      },
-      credentials: true,
-      methods: ["GET", "POST"],
-    },
+    cors: { origin: corsOrigin, credentials: true, methods: ["GET", "POST"] },
     pingTimeout: 60000,
     pingInterval: 25000,
   });
 
-  // Socket Authentication Middleware
-  io.use((socket, next) => {
+  // The user id comes only from a verified token, never from the client's messages
+  io.use(async (socket, next) => {
     try {
-      const token =
-        socket.handshake.auth?.token ||
-        socket.handshake.headers?.authorization?.replace("Bearer ", "");
+      const token = socket.handshake.auth?.token;
+      const decoded = jwt.verify(token, process.env.JWT_Secret);
+      const user = await UserModel.findById(decoded.id).select("passwordChangedAt");
+      if (!user || user.isTokenStale(decoded.iat)) throw new Error("Unauthorized");
 
-      if (token && process.env.JWT_Secret) {
-        try {
-          const decoded = jwt.verify(token, process.env.JWT_Secret);
-          socket.authenticatedUserId = decoded.id;
-        } catch (err) {
-          // Token expired or invalid
-        }
-      }
+      socket.data.userId = user._id.toString();
+      socket.data.peers = new Map();
       next();
-    } catch (err) {
-      next();
+    } catch {
+      next(new Error("Unauthorized"));
     }
   });
 
   io.on("connection", (socket) => {
-    // Auto-register authenticated user if handshake token was provided
-    if (socket.authenticatedUserId) {
-      const userId = socket.authenticatedUserId.toString();
-      socketToUser.set(socket.id, userId);
+    const { userId } = socket.data;
 
-      if (!userSockets.has(userId)) {
-        userSockets.set(userId, new Set());
-      }
-      userSockets.get(userId).add(socket.id);
-      socket.join(`user_${userId}`);
-    }
+    if (!userSockets.has(userId)) userSockets.set(userId, new Set());
+    userSockets.get(userId).add(socket.id);
+    socket.join(`user_${userId}`);
 
-    // 1. User Registration / Online Presence
-    socket.on("register_user", (data) => {
-      const userId = (socket.authenticatedUserId || data?.userId)?.toString();
-      if (!userId) return;
-
-      socketToUser.set(socket.id, userId);
-
-      if (!userSockets.has(userId)) {
-        userSockets.set(userId, new Set());
-      }
-      userSockets.get(userId).add(socket.id);
-
-      // Join user's personal room for direct notification routing
-      socket.join(`user_${userId}`);
-
-      // Broadcast to everyone that this user is online
+    socket.on("register_user", () => {
       io.emit("user_status_changed", {
         userId,
         status: "online",
-        onlineUsers: Array.from(userSockets.keys()),
+        onlineUsers: onlineUsers(),
       });
-
-      // Send the current list of online users directly to this connected socket
-      socket.emit("online_users_list", {
-        onlineUsers: Array.from(userSockets.keys()),
-      });
+      socket.emit("online_users_list", { onlineUsers: onlineUsers() });
     });
 
-    // 2. Join / Leave specific Conversation Room (for instant chat stream)
-    socket.on("join_conversation", ({ conversationId }) => {
-      if (conversationId) {
-        socket.join(`conv_${conversationId}`);
-      }
-    });
+    relay(socket, "typing", "user_typing", (senderId, data) => ({
+      senderId,
+      username: String(data.username || "").slice(0, 50),
+    }));
+    relay(socket, "stop_typing", "user_stop_typing", (senderId) => ({ senderId }));
+    relay(socket, "mark_seen", "messages_seen", (seenBy) => ({ seenBy }));
 
-    socket.on("leave_conversation", ({ conversationId }) => {
-      if (conversationId) {
-        socket.leave(`conv_${conversationId}`);
-      }
-    });
-
-    // 3. Real-time Typing Indicators
-    socket.on("typing", ({ conversationId, recipientId, username }) => {
-      const senderId = socketToUser.get(socket.id);
-      if (recipientId) {
-        emitToUser(recipientId, "user_typing", {
-          conversationId,
-          senderId,
-          username,
-        });
-      }
-      if (conversationId) {
-        socket.to(`conv_${conversationId}`).emit("user_typing", {
-          conversationId,
-          senderId,
-          username,
-        });
-      }
-    });
-
-    socket.on("stop_typing", ({ conversationId, recipientId }) => {
-      const senderId = socketToUser.get(socket.id);
-      if (recipientId) {
-        emitToUser(recipientId, "user_stop_typing", {
-          conversationId,
-          senderId,
-        });
-      }
-      if (conversationId) {
-        socket.to(`conv_${conversationId}`).emit("user_stop_typing", {
-          conversationId,
-          senderId,
-        });
-      }
-    });
-
-    // 4. Real-time Message Seen Event
-    socket.on("mark_seen", ({ conversationId, recipientId }) => {
-      const senderId = socketToUser.get(socket.id);
-      if (recipientId) {
-        emitToUser(recipientId, "messages_seen", {
-          conversationId,
-          seenBy: senderId,
-        });
-      }
-      if (conversationId) {
-        socket.to(`conv_${conversationId}`).emit("messages_seen", {
-          conversationId,
-          seenBy: senderId,
-        });
-      }
-    });
-
-    // 5. Disconnect Handling & Presence Cleanup
     socket.on("disconnect", () => {
-      const userId = socketToUser.get(socket.id);
-      socketToUser.delete(socket.id);
+      const sockets = userSockets.get(userId);
+      if (!sockets) return;
+      sockets.delete(socket.id);
 
-      if (userId && userSockets.has(userId)) {
-        const sockets = userSockets.get(userId);
-        sockets.delete(socket.id);
-
-        if (sockets.size === 0) {
-          userSockets.delete(userId);
-          // Broadcast offline event only when all device connections for this user are closed
-          io.emit("user_status_changed", {
-            userId,
-            status: "offline",
-            onlineUsers: Array.from(userSockets.keys()),
-          });
-        }
+      // Offline only once every tab and device has disconnected
+      if (sockets.size === 0) {
+        userSockets.delete(userId);
+        io.emit("user_status_changed", {
+          userId,
+          status: "offline",
+          onlineUsers: onlineUsers(),
+        });
       }
     });
   });
 
   return io;
-};
-
-/**
- * Get active Socket.IO instance
- */
-export const getIO = () => {
-  if (!io) {
-    throw new Error("Socket.IO has not been initialized!");
-  }
-  return io;
-};
-
-/**
- * Emit an event to all connected sockets of a specific user
- * @param {string} userId
- * @param {string} event
- * @param {any} data
- */
-export const emitToUser = (userId, event, data) => {
-  if (!io || !userId) return;
-  const uid = userId.toString();
-  // Using user room for reliable broadcast across tabs/devices
-  io.to(`user_${uid}`).emit(event, data);
-};
-
-/**
- * Emit an event to multiple users
- * @param {string[]} userIds
- * @param {string} event
- * @param {any} data
- */
-export const emitToUsers = (userIds, event, data) => {
-  if (!io || !Array.isArray(userIds)) return;
-  userIds.forEach((uid) => emitToUser(uid, event, data));
-};
-
-/**
- * Get current list of online user IDs
- */
-export const getOnlineUsers = () => {
-  return Array.from(userSockets.keys());
 };

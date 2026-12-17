@@ -1,5 +1,3 @@
-// Creating router for the user here
-// Imports
 import express from "express";
 import {
   addProfilePic,
@@ -17,28 +15,20 @@ import {
 } from "../controller/user.controller.js";
 import { auth } from "../../../middlewares/auth.js";
 import upload from "../../../middlewares/file-upload.js";
+import { authLimiter, passwordResetLimiter } from "../../../middlewares/security.js";
 
-// Router
 const userRouter = express.Router();
 
-// Routes
+userRouter.post("/signup", authLimiter, signUp);
 
-// Register new user
-userRouter.post("/signup", signUp);
+userRouter.post("/signin", authLimiter, signIn);
 
-// Signing in
-userRouter.post("/signin", signIn);
-
-// Logout user
 userRouter.get("/logout", auth, logout);
 
-// Search users
 userRouter.get("/search", auth, searchUsers);
 
-// Updating user
 userRouter.put("/update-profile", auth, updateUserProfile);
 
-// Upload profile pic
 userRouter.post(
   "/upload-profile-pic",
   auth,
@@ -46,23 +36,16 @@ userRouter.post(
   addProfilePic
 );
 
-// Getting suggested users
 userRouter.get("/suggested-users", auth, getSuggestedUsers);
 
-// Getting user data
 userRouter.get("/user-data/:userId", auth, userData);
 
-// Otp for password reset
-userRouter.post("/forgot-password-otp", forgotPasswordOtp);
+userRouter.post("/forgot-password-otp", passwordResetLimiter, forgotPasswordOtp);
 
-// Reset password
-userRouter.put("/reset-password", resetPassword);
+userRouter.put("/reset-password", passwordResetLimiter, resetPassword);
 
-// Update password
 userRouter.put("/update-password", auth, updatePassword);
 
-// Delete account
 userRouter.delete("/delete-account", auth, deleteAccount);
 
-// Exporting Router
 export default userRouter;

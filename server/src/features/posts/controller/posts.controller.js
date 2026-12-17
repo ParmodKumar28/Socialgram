@@ -1,6 +1,7 @@
 import { ErrorHandler } from "../../../utils/errorHandler.js";
 import { uploadMedia } from "../../../utils/imagekit.js";
-import { emitToUser } from "../../../socket/index.js";
+import { notifyUser } from "../../../utils/notify.js";
+import { parseTags, pick } from "../../../utils/request.js";
 import {
   createPostDb,
   deletePostDb,
@@ -14,85 +15,55 @@ import {
   getReelsDb,
 } from "../model/posts.repository.js";
 
-// Create new post
+const EDITABLE_FIELDS = ["caption", "location", "tags"];
+
+const notifyTaggedUsers = (post, author) => {
+  (post.tags || []).forEach((tag) => {
+    const taggedId = (tag?._id || tag)?.toString();
+    if (taggedId && taggedId !== author._id.toString()) {
+      notifyUser(taggedId, author, {
+        type: "tag",
+        postId: post._id,
+        message: `${author.username} tagged you in a post.`,
+      });
+    }
+  });
+};
+
 export const createPost = async (req, res, next) => {
   try {
-    const postData = req.body;
+    const postData = pick(req.body, EDITABLE_FIELDS);
 
-    // Ensure that at least one field is provided
     if (!postData.caption && !postData.location && !req.file) {
       return next(
         new ErrorHandler(400, "Please add post data to create a new post!")
       );
     }
 
-    // Assign the user ID to the post data
     postData.user = req.user._id;
+    if (postData.tags) postData.tags = parseTags(postData.tags);
+    if (req.file) postData.media = await uploadMedia(req.file);
 
-    // Parse tags if sent as JSON string or comma-separated
-    if (postData.tags) {
-      if (typeof postData.tags === "string") {
-        try {
-          postData.tags = JSON.parse(postData.tags);
-        } catch {
-          postData.tags = postData.tags
-            .split(",")
-            .map((t) => t.trim())
-            .filter(Boolean);
-        }
-      }
-    }
-
-    // If a file is uploaded, upload via uploadMedia (Cloudinary or Localhost based on config)
-    if (req.file) {
-      const imageUrl = await uploadMedia(req.file);
-      postData.media = imageUrl;
-    }
-
-    // Save the new post to the database
     const newPost = await createPostDb(postData, req.user);
 
-    // Check if the post was successfully created
     if (!newPost) {
       return next(
         new ErrorHandler(400, "Post not created, something went wrong!")
       );
     }
 
-    // Live Socket Notification: Alert all tagged users
-    if (newPost.tags && Array.isArray(newPost.tags) && newPost.tags.length > 0) {
-      newPost.tags.forEach((taggedUser) => {
-        const taggedId = (taggedUser?._id || taggedUser)?.toString();
-        if (taggedId && taggedId !== req.user._id.toString()) {
-          emitToUser(taggedId, "new_notification", {
-            type: "tag",
-            sender: {
-              _id: req.user._id,
-              username: req.user.username,
-              name: req.user.name,
-              profilePic: req.user.profilePic,
-              gender: req.user.gender,
-            },
-            postId: newPost._id,
-            message: `${req.user.username} tagged you in a post.`,
-            createdAt: new Date(),
-          });
-        }
-      });
-    }
+    notifyTaggedUsers(newPost, req.user);
 
-    // Respond with the created post
     res.status(201).json({
       success: true,
       msg: "Post created!",
       newPost: newPost,
     });
   } catch (error) {
-    return next(new ErrorHandler(400, error.message));
+    return next(error);
   }
 };
 
-// Deleting post
 export const deletePost = async (req, res, next) => {
   try {
     const postId = req.params.postId;
@@ -107,39 +78,26 @@ export const deletePost = async (req, res, next) => {
     }
 
     return res.status(200).json({
-      succes: true,
+      success: true,
       msg: "Post deleted!",
       deletedPost: deletedPost,
     });
   } catch (error) {
-    return next(new ErrorHandler(400, error));
+    return next(error);
   }
 };
 
-// Updating post
 export const updatePost = async (req, res, next) => {
   try {
     const postId = req.params.postId;
     if (!postId) {
       return next(new ErrorHandler(400, "Enter postId in the params!"));
     }
-    const postData = req.body;
+    const postData = pick(req.body, EDITABLE_FIELDS);
     if (Object.keys(postData).length === 0) {
       return next(new ErrorHandler(400, "Provide fields you want to update!"));
     }
-
-    if (postData.tags) {
-      if (typeof postData.tags === "string") {
-        try {
-          postData.tags = JSON.parse(postData.tags);
-        } catch {
-          postData.tags = postData.tags
-            .split(",")
-            .map((t) => t.trim())
-            .filter(Boolean);
-        }
-      }
-    }
+    if (postData.tags) postData.tags = parseTags(postData.tags);
 
     const updatedPost = await updatePostDb(postId, req.user._id, postData);
     if (!updatedPost) {
@@ -148,39 +106,18 @@ export const updatePost = async (req, res, next) => {
       );
     }
 
-    // Live Socket Notification: Alert newly tagged users
-    if (updatedPost.tags && Array.isArray(updatedPost.tags) && updatedPost.tags.length > 0) {
-      updatedPost.tags.forEach((taggedUser) => {
-        const taggedId = (taggedUser?._id || taggedUser)?.toString();
-        if (taggedId && taggedId !== req.user._id.toString()) {
-          emitToUser(taggedId, "new_notification", {
-            type: "tag",
-            sender: {
-              _id: req.user._id,
-              username: req.user.username,
-              name: req.user.name,
-              profilePic: req.user.profilePic,
-              gender: req.user.gender,
-            },
-            postId: updatedPost._id,
-            message: `${req.user.username} tagged you in a post.`,
-            createdAt: new Date(),
-          });
-        }
-      });
-    }
+    notifyTaggedUsers(updatedPost, req.user);
 
     return res.status(200).json({
-      succes: true,
+      success: true,
       msg: "Post updated!",
       updatedPost: updatedPost,
     });
   } catch (error) {
-    return next(new ErrorHandler(400, error));
+    return next(error);
   }
 };
 
-// Getting single post by id
 export const getPost = async (req, res, next) => {
   try {
     const postId = req.params.postId;
@@ -198,11 +135,10 @@ export const getPost = async (req, res, next) => {
       post: post,
     });
   } catch (error) {
-    return next(new ErrorHandler(400, error));
+    return next(error);
   }
 };
 
-// Getting user posts
 export const getUserPosts = async (req, res, next) => {
   try {
     const userId = req.params.userId;
@@ -217,11 +153,10 @@ export const getUserPosts = async (req, res, next) => {
       posts: posts || [],
     });
   } catch (error) {
-    return next(new ErrorHandler(400, error));
+    return next(error);
   }
 };
 
-// Getting tagged posts for a user
 export const getTaggedPosts = async (req, res, next) => {
   try {
     const userId = req.params.userId;
@@ -236,11 +171,10 @@ export const getTaggedPosts = async (req, res, next) => {
       posts: posts || [],
     });
   } catch (error) {
-    return next(new ErrorHandler(400, error));
+    return next(error);
   }
 };
 
-// Getting all posts from the db
 export const getAllPosts = async (req, res, next) => {
   try {
     const viewerId = req.user?._id;
@@ -251,11 +185,10 @@ export const getAllPosts = async (req, res, next) => {
       posts: posts || [],
     });
   } catch (error) {
-    return next(new ErrorHandler(400, error));
+    return next(error);
   }
 };
 
-// Toggle Save Post
 export const toggleSavePost = async (req, res, next) => {
   try {
     const userId = req.user._id;
@@ -271,11 +204,10 @@ export const toggleSavePost = async (req, res, next) => {
       savedPosts: result.savedPosts,
     });
   } catch (error) {
-    return next(new ErrorHandler(400, error));
+    return next(error);
   }
 };
 
-// Get Saved Posts
 export const getSavedPosts = async (req, res, next) => {
   try {
     const userId = req.user._id;
@@ -285,11 +217,10 @@ export const getSavedPosts = async (req, res, next) => {
       savedPosts: savedPosts || [],
     });
   } catch (error) {
-    return next(new ErrorHandler(400, error));
+    return next(error);
   }
 };
 
-// Get Reel Videos
 export const getReels = async (req, res, next) => {
   try {
     const viewerId = req.user?._id;
@@ -299,6 +230,6 @@ export const getReels = async (req, res, next) => {
       reels: reels || [],
     });
   } catch (error) {
-    return next(new ErrorHandler(400, error));
+    return next(error);
   }
 };

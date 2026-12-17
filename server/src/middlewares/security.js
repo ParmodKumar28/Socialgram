@@ -1,50 +1,30 @@
 import rateLimit from "express-rate-limit";
 
-/**
- * Rate Limiter for Authentication & Password Endpoints
- * (Sign up, Sign in, Forgot Password, Reset Password)
- * Max 100 attempts per 15-minute window per IP.
- */
-export const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // Limit each IP to 100 requests per window
-  standardHeaders: true, // Return standard RateLimit-* headers
-  legacyHeaders: false, // Disable X-RateLimit-* headers
-  message: {
-    success: false,
-    msg: "Too many authentication attempts from this IP. Please try again after 15 minutes.",
-  },
-});
+const limiter = (max, msg) =>
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { success: false, msg },
+  });
 
-/**
- * Rate Limiter for User Content Creation & Social Actions
- * (Creating posts, comments, stories, messages)
- * Prevents spam bots while giving active users ample headroom.
- * Max 300 creation requests per 15 minutes per IP.
- */
-export const contentCreationLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 300, // Limit each IP to 300 requests per window
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: {
-    success: false,
-    msg: "You are creating content too quickly. Please wait a moment before trying again.",
-  },
-});
+export const authLimiter = limiter(
+  100,
+  "Too many authentication attempts from this IP. Please try again after 15 minutes."
+);
 
-/**
- * General Global API Limiter
- * Generous baseline protection against aggressive scraping and DoS.
- * Max 3000 requests per 15 minutes per IP (~200 req/min).
- */
-export const generalApiLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 3000, // Limit each IP to 3000 requests per window
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: {
-    success: false,
-    msg: "Too many requests from this IP. Please try again later.",
-  },
-});
+export const passwordResetLimiter = limiter(
+  20,
+  "Too many password reset attempts. Please try again after 15 minutes."
+);
+
+export const contentCreationLimiter = limiter(
+  300,
+  "You are creating content too quickly. Please wait a moment before trying again."
+);
+
+export const generalApiLimiter = limiter(
+  3000,
+  "Too many requests from this IP. Please try again later."
+);

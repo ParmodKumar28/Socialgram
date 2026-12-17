@@ -164,9 +164,7 @@ export function ProfilePage() {
 
   return (
     <div className="w-full max-w-[935px] mx-auto pt-4 md:pt-8 px-4 sm:px-6 select-none">
-      {/* Profile Header */}
       <header className="flex flex-col sm:flex-row items-center sm:items-start mb-8 md:mb-12">
-        {/* Profile Picture */}
         <div className="flex-shrink-0 sm:w-[290px] flex justify-center mb-4 sm:mb-0">
           <div
             onClick={() => {
@@ -194,9 +192,7 @@ export function ProfilePage() {
           </div>
         </div>
 
-        {/* Profile Info Section */}
         <div className="flex-1 text-center sm:text-left sm:pl-4">
-          {/* Top Row: Username + Actions */}
           <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4 mb-4">
             <h1 className="text-xl md:text-2xl font-normal text-gray-900">
               {user?.username}
@@ -249,7 +245,6 @@ export function ProfilePage() {
             )}
           </div>
 
-          {/* Middle Row: Stats (Desktop inline) */}
           <div className="hidden sm:flex items-center space-x-10 mb-4 text-sm text-gray-900">
             <div>
               <span className="font-semibold">{user?.posts?.length || userPosts?.length || 0}</span> posts
@@ -268,7 +263,6 @@ export function ProfilePage() {
             </Link>
           </div>
 
-          {/* Bottom Row: Name, Bio, and Website */}
           <div className="text-sm text-gray-900 leading-snug">
             {user?.name && <p className="font-semibold">{user.name}</p>}
             {user?.bio && (
@@ -291,7 +285,6 @@ export function ProfilePage() {
         </div>
       </header>
 
-      {/* Mobile Stats Row (Visible on small screens) */}
       <div className="sm:hidden flex justify-around border-t border-b border-gray-200 py-3 mb-4 text-center text-xs text-gray-500">
         <div>
           <span className="block text-sm font-semibold text-gray-900">
@@ -319,7 +312,6 @@ export function ProfilePage() {
         </Link>
       </div>
 
-      {/* Tab Navigation Bar & Posts */}
       {!isLocked ? (
         <div>
           <div className="flex justify-center border-t border-gray-200">
@@ -362,7 +354,6 @@ export function ProfilePage() {
             </button>
           </div>
 
-          {/* Posts Grid */}
           <div className="mt-4 pb-12">
             {activeTab === "posts" && (
               userPostsLoading ? (
@@ -437,7 +428,6 @@ export function ProfilePage() {
           </div>
         </div>
       ) : (
-        /* Private Account Locked Banner */
         <div className="mt-6 py-16 px-6 bg-white border border-gray-200 rounded-xl text-center shadow-sm">
           <div className="w-14 h-14 rounded-full border-2 border-gray-900 mx-auto flex items-center justify-center mb-4">
             <IoLockClosedOutline className="text-2xl text-gray-900" />
@@ -449,7 +439,6 @@ export function ProfilePage() {
         </div>
       )}
 
-      {/* Profile Picture Fullscreen Preview */}
       {isProfilePicZoomed && (
         <div
           className="fixed inset-0 bg-black/85 flex justify-center items-center z-50 p-4"
@@ -465,7 +454,6 @@ export function ProfilePage() {
         </div>
       )}
 
-      {/* Story Viewer Modal */}
       {isStoryViewerOpen && activeStories.length > 0 && (
         <StoryViewerModal
           storyGroups={[

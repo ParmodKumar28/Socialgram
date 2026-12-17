@@ -26,7 +26,6 @@ export function StoriesList() {
     dispatch(fetchFeedStoriesAsync());
   }, [dispatch]);
 
-  // Combine feedStories ensuring logged-in user is always the 1st tray item
   const allStoryGroups = useMemo(() => {
     const selfGroupId = signedUser?._id?.toString();
     const selfGroup = feedStories.find(
@@ -51,7 +50,6 @@ export function StoriesList() {
     return [firstItem, ...otherGroups];
   }, [feedStories, signedUser]);
 
-  // Viewable story groups (only groups with stories)
   const viewableStoryGroups = useMemo(() => {
     return allStoryGroups.filter((g) => g.stories && g.stories.length > 0);
   }, [allStoryGroups]);
@@ -98,7 +96,6 @@ export function StoriesList() {
 
   return (
     <div className="relative w-full max-w-[640px] mx-auto pt-2 pb-4 select-none">
-      {/* Left Scroll Chevron Button */}
       {canScrollLeft && (
         <button
           onClick={() => handleScroll("left")}
@@ -109,7 +106,6 @@ export function StoriesList() {
         </button>
       )}
 
-      {/* Stories Scroll Container */}
       <div
         ref={scrollRef}
         className="flex items-center space-x-4 overflow-x-auto scroll-smooth px-2 py-1 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
@@ -124,7 +120,6 @@ export function StoriesList() {
         ))}
       </div>
 
-      {/* Right Scroll Chevron Button */}
       {canScrollRight && (
         <button
           onClick={() => handleScroll("right")}
@@ -135,7 +130,6 @@ export function StoriesList() {
         </button>
       )}
 
-      {/* Story Viewer Fullscreen Modal */}
       {activeViewerIndex !== null && viewableStoryGroups.length > 0 && (
         <StoryViewerModal
           storyGroups={viewableStoryGroups}
@@ -145,7 +139,6 @@ export function StoriesList() {
         />
       )}
 
-      {/* Create Story Modal */}
       <CreateStoryModal
         isOpen={isCreateOpen}
         onClose={() => setIsCreateOpen(false)}

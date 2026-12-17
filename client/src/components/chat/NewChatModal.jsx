@@ -44,7 +44,6 @@ export function NewChatModal({ onClose, onSelectUser }) {
         className="relative z-10 w-full max-w-md bg-white rounded-2xl overflow-hidden shadow-2xl border border-gray-200 flex flex-col max-h-[540px] animate-in zoom-in-95 duration-150"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
         <div className="flex items-center justify-between px-4 py-3.5 border-b border-gray-200">
           <div className="w-8" />
           <h3 className="font-bold text-sm text-gray-900">New message</h3>
@@ -58,7 +57,6 @@ export function NewChatModal({ onClose, onSelectUser }) {
           </button>
         </div>
 
-        {/* Search Field */}
         <div className="px-4 py-2.5 border-b border-gray-100 flex items-center space-x-2">
           <span className="text-xs font-bold text-gray-900 flex-shrink-0">
             To:
@@ -76,7 +74,6 @@ export function NewChatModal({ onClose, onSelectUser }) {
           </div>
         </div>
 
-        {/* Suggested / Results List */}
         <div className="flex-1 overflow-y-auto divide-y divide-gray-50 p-2 scrollbar-none">
           <div className="px-3 py-1.5 text-[11px] font-bold text-gray-500 uppercase tracking-wide">
             {query.trim() ? "Search Results" : "Suggested"}

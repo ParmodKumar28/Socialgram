@@ -1,29 +1,10 @@
-// Here, iam creating a password reset email for the user and sending this when new user click forget password using nodemailer library
-// Imports
-import nodemailer from "nodemailer";
+import { escapeHtml, sendMail } from "./mailer.js";
 
-export const sendResetPasswordMail = async (
-  receiverMail,
-  userName,
-  token,
-  resetPasswordUrl
-) => {
-  try {
-    // Creating transporter
-    const transporter = nodemailer.createTransport({
-      service: process.env.EMAIL_SERVICE,
-      auth: {
-        user: process.env.EMAIL,
-        pass: process.env.EMAIL_PASSWORD,
-      },
-    });
-
-    // Mail options
-    const mailOptions = {
-      from: process.env.EMAIL,
-      to: receiverMail,
-      subject: "OTP for password reset!",
-      html: `
+export const sendResetPasswordMail = (receiverMail, userName, token, resetPasswordUrl) =>
+  sendMail({
+    to: receiverMail,
+    subject: "OTP for password reset!",
+    html: `
     <!DOCTYPE html>
     <html lang="en">
     <head>
@@ -101,9 +82,9 @@ export const sendResetPasswordMail = async (
 <body>
 <div class="container">
     <h1>Password Reset</h1>
-    <p>Dear ${userName},</p>
+    <p>Dear ${escapeHtml(userName)},</p>
     <p>We received a request to reset your password for your account on Socialgram. Click the button below to reset your password:</p>
-    <a href=${resetPasswordUrl} class="btn">Reset Password</a>
+    <a href="${escapeHtml(resetPasswordUrl)}" class="btn">Reset Password</a>
     <h1 class="otp">OTP: ${token}</h1>
     <p>This OTP is only valid for 5 minutes.</p>
     <div class="footer">
@@ -114,17 +95,4 @@ export const sendResetPasswordMail = async (
 </body>
 </html>
 `,
-    };
-
-    // Sending mail
-    await transporter.sendMail(mailOptions, function (error, info) {
-      if (error) {
-        console.log();
-      } else {
-        console.log(`Welcome Email Sent: ${info.response}`);
-      }
-    });
-  } catch (error) {
-    console.log(error);
-  }
-};
+  });

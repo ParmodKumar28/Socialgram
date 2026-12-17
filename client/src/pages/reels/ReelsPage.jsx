@@ -7,14 +7,14 @@ import ReelCard from "../../components/reel/ReelCard";
 import { usersSelector } from "../../redux/slices/usersSlice";
 import { postsSelector } from "../../redux/slices/postsSlice";
 import { followersSelector } from "../../redux/slices/followersSlice";
-import { storiesSelector } from "../../redux/slices/storiesSlice";
+import { useStoryGroups } from "../../hooks/useStoryGroups";
 import { postService } from "../../services";
 
 export function ReelsPage() {
   const { userId: currentUserId, signedUser } = useSelector(usersSelector);
   const { savedPostIds = [] } = useSelector(postsSelector);
   const { following = [] } = useSelector(followersSelector);
-  const { feedStories = [] } = useSelector(storiesSelector);
+  const { findStoryGroup } = useStoryGroups();
 
   const [reels, setReels] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -24,7 +24,6 @@ export function ReelsPage() {
 
   const containerRef = useRef(null);
 
-  // Fetch reels from API
   const fetchReels = useCallback(async () => {
     setLoading(true);
     try {
@@ -32,7 +31,6 @@ export function ReelsPage() {
       if (res.data?.reels && res.data.reels.length > 0) {
         setReels(res.data.reels);
       } else {
-        // Fallback to getAllPosts filtering videos
         const allRes = await postService.getAllPosts();
         const allPosts = allRes.data?.posts || allRes.data || [];
         const videoPosts = allPosts.filter(
@@ -53,7 +51,6 @@ export function ReelsPage() {
     fetchReels();
   }, [fetchReels]);
 
-  // Observer to track which reel is currently centered in viewport
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -85,12 +82,15 @@ export function ReelsPage() {
     return () => container.removeEventListener("scroll", handleScroll);
   }, [activeIndex, reels.length]);
 
-  const scrollToReel = (index) => {
-    if (index >= 0 && index < reels.length) {
-      const target = containerRef.current?.children[index];
-      target?.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-  };
+  const scrollToReel = useCallback(
+    (index) => {
+      if (index >= 0 && index < reels.length) {
+        const target = containerRef.current?.children[index];
+        target?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    },
+    [reels.length]
+  );
 
   const handleScrollUp = () => {
     scrollToReel(activeIndex - 1);
@@ -100,15 +100,14 @@ export function ReelsPage() {
     scrollToReel(activeIndex + 1);
   };
 
-  // Keyboard navigation
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === "ArrowDown") {
         e.preventDefault();
-        handleScrollDown();
+        scrollToReel(activeIndex + 1);
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
-        handleScrollUp();
+        scrollToReel(activeIndex - 1);
       } else if (e.key === "m" || e.key === "M") {
         setIsMuted((prev) => !prev);
       }
@@ -116,12 +115,11 @@ export function ReelsPage() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [activeIndex, reels.length]);
+  }, [activeIndex, scrollToReel]);
 
   if (loading) {
     return (
       <div className="relative w-full h-[100dvh] md:h-screen bg-[#fafbfc] flex items-center justify-center overflow-hidden p-0 md:p-4 select-none">
-        {/* Subtle Ambient Glow */}
         <div
           className="absolute w-[500px] h-[500px] rounded-full blur-[120px] opacity-15 pointer-events-none"
           style={{
@@ -129,9 +127,7 @@ export function ReelsPage() {
           }}
         />
 
-        {/* Centered Reel Unit Skeleton - White Theme (1:1 Accurate to ReelCard) */}
         <div className="relative flex items-end justify-center w-full h-full md:w-auto md:h-auto">
-          {/* Left Details Skeleton on Desktop */}
           <div className="hidden md:flex flex-col justify-end w-[255px] lg:w-[285px] absolute right-[calc(100%+16px)] bottom-4 z-20 animate-pulse">
             <div className="bg-white/95 backdrop-blur-md rounded-2xl p-4 border border-gray-200/90 shadow-sm flex flex-col space-y-3">
               <div className="flex items-center justify-between space-x-2">
@@ -152,7 +148,6 @@ export function ReelsPage() {
             </div>
           </div>
 
-          {/* Center Video Card Skeleton (Accurate Width & Height, White Theme on Mobile & Desktop) */}
           <div className="relative w-full h-[100dvh] md:w-[485px] lg:w-[510px] md:h-[95vh] md:max-h-[920px] rounded-none md:rounded-2xl bg-white border-none md:border md:border-gray-200/90 shadow-none md:shadow-xl overflow-hidden flex flex-col justify-between p-4 sm:p-5 animate-pulse flex-shrink-0">
             <div className="flex items-center justify-between">
               <div className="h-6 w-20 bg-gray-200 rounded-md" />
@@ -163,7 +158,6 @@ export function ReelsPage() {
               <div className="w-8 h-8 rounded-full bg-gray-200" />
             </div>
 
-            {/* Mobile bottom details skeleton - White Theme */}
             <div className="md:hidden space-y-2.5 pb-16">
               <div className="flex items-center space-x-2.5">
                 <div className="w-9 h-9 rounded-full bg-gray-200" />
@@ -176,7 +170,6 @@ export function ReelsPage() {
             </div>
           </div>
 
-          {/* Right Actions Skeleton on Desktop */}
           <div className="hidden md:flex flex-col items-center space-y-4 absolute left-[calc(100%+16px)] bottom-4 flex-shrink-0 z-20 animate-pulse">
             <div className="w-11 h-11 rounded-full bg-white border border-gray-200 shadow-sm" />
             <div className="w-11 h-11 rounded-full bg-white border border-gray-200 shadow-sm" />
@@ -213,7 +206,6 @@ export function ReelsPage() {
 
   return (
     <div className="relative w-full h-[100dvh] md:h-screen bg-black md:bg-[#fafbfc] flex items-center justify-center overflow-hidden">
-      {/* Desktop Up / Down floating navigation buttons */}
       <div className="hidden lg:flex fixed right-8 top-1/2 -translate-y-1/2 z-30 flex-col space-y-3">
         <button
           type="button"
@@ -237,7 +229,6 @@ export function ReelsPage() {
         </button>
       </div>
 
-      {/* Vertical Scroll Snap Container */}
       <div
         ref={containerRef}
         className="w-full h-full overflow-y-scroll snap-y snap-mandatory scrollbar-none flex flex-col items-center"
@@ -246,16 +237,7 @@ export function ReelsPage() {
           const isActive = index === activeIndex;
           const isSaved = savedPostIds.includes(reel._id);
 
-          const authorStoryGroup = feedStories.find(
-            (g) =>
-              (g.user?._id || g.user?.id)?.toString() ===
-              (reel.user?._id || reel.user)?.toString()
-          );
-          const authorHasStories = Boolean(
-            authorStoryGroup &&
-              authorStoryGroup.stories &&
-              authorStoryGroup.stories.length > 0
-          );
+          const authorStoryGroup = findStoryGroup(reel.user?._id || reel.user);
 
           return (
             <div
@@ -271,7 +253,6 @@ export function ReelsPage() {
                 signedUser={signedUser}
                 isSaved={isSaved}
                 authorStoryGroup={authorStoryGroup}
-                authorHasStories={authorHasStories}
                 onOpenStory={(group) => setActiveStoryGroup(group)}
                 following={following}
               />
@@ -280,7 +261,6 @@ export function ReelsPage() {
         })}
       </div>
 
-      {/* Story Viewer Modal if user clicks story ring on author avatar */}
       {activeStoryGroup && (
         <StoryViewerModal
           storyGroups={[activeStoryGroup]}

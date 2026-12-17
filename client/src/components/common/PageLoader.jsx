@@ -1,14 +1,8 @@
-import { ColorRing } from "react-loader-spinner";
+import { Loader2 } from "lucide-react";
 
 export const PageLoader = () => (
   <div className="flex justify-center items-center min-h-[70vh]">
-    <ColorRing
-      visible={true}
-      height="60"
-      width="60"
-      ariaLabel="loading"
-      colors={["#e15b64", "#f47e60", "#f8b26a", "#abbd81", "#849b87"]}
-    />
+    <Loader2 className="w-12 h-12 animate-spin text-gray-400" role="status" aria-label="loading" />
   </div>
 );
 

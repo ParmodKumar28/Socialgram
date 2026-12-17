@@ -1,5 +1,3 @@
-// Comment's schema is here
-// Imports
 import mongoose from "mongoose";
 
 const commentSchema = new mongoose.Schema(
@@ -39,8 +37,6 @@ const commentSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Like model
 const CommentModel = mongoose.model("Comment", commentSchema);
 
-// Exporting model
 export default CommentModel;

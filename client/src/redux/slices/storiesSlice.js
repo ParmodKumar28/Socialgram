@@ -94,7 +94,6 @@ const storiesSlice = createSlice({
   reducers: {},
   extraReducers: (builder) => {
     builder
-      // Fetch Feed Stories
       .addCase(fetchFeedStoriesAsync.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -108,7 +107,6 @@ const storiesSlice = createSlice({
         state.error = action.payload;
       })
 
-      // Create Story
       .addCase(createStoryAsync.pending, (state) => {
         state.creating = true;
       })
@@ -120,7 +118,6 @@ const storiesSlice = createSlice({
         state.creating = false;
       })
 
-      // Like Story
       .addCase(likeStoryAsync.fulfilled, (state, action) => {
         const { storyId, isLiked } = action.payload;
         state.feedStories.forEach((group) => {
@@ -132,15 +129,12 @@ const storiesSlice = createSlice({
         });
       })
 
-      // Reply Story
       .addCase(replyStoryAsync.fulfilled, () => {
         toast.success("Reply sent to story author!");
       })
 
-      // Mark Viewed
       .addCase(markStoryViewedAsync.fulfilled, (state, action) => {
         const { storyId } = action.payload;
-        // Mark the story as viewed in state
         state.feedStories.forEach((group) => {
           let allViewed = true;
           group.stories.forEach((s) => {
@@ -157,7 +151,6 @@ const storiesSlice = createSlice({
         });
       })
 
-      // Delete Story
       .addCase(deleteStoryAsync.fulfilled, (state, action) => {
         const { storyId } = action.payload;
         state.feedStories = state.feedStories

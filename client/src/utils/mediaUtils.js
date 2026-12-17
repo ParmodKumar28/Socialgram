@@ -1,6 +1,3 @@
-/**
- * Determines whether a given media URL or mediaType string represents a video file.
- */
 export function isVideoMedia(mediaUrl, mediaType = "") {
   if (mediaType === "video") return true;
   if (!mediaUrl || typeof mediaUrl !== "string") return false;
@@ -11,9 +8,6 @@ export function isVideoMedia(mediaUrl, mediaType = "") {
   return isVideoExtension || isCloudinaryVideo;
 }
 
-/**
- * Extracts file extension from a filename or URL.
- */
 export function getFileExtension(filename = "") {
   if (!filename || typeof filename !== "string") return "";
   const cleanUrl = filename.split("?")[0];

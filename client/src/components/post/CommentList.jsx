@@ -44,7 +44,6 @@ function SingleCommentItem({
     const prevLiked = isLiked;
     const prevCount = likesCount;
 
-    // Optimistic update
     setIsLiked(!prevLiked);
     setLikesCount(prevLiked ? Math.max(0, prevCount - 1) : prevCount + 1);
 
@@ -52,7 +51,6 @@ function SingleCommentItem({
       await commentService.toggleLikeComment(comment._id);
     } catch (error) {
       console.error("Failed to like comment:", error);
-      // Revert on error
       setIsLiked(prevLiked);
       setLikesCount(prevCount);
       toast.error("Failed to update like");
@@ -140,7 +138,6 @@ function SingleCommentItem({
           </div>
         </div>
 
-        {/* Comment Like Heart Button */}
         <button
           type="button"
           onClick={handleToggleLike}
@@ -157,7 +154,6 @@ function SingleCommentItem({
         </button>
       </div>
 
-      {/* Nested Replies Section */}
       {!isReply && replies.length > 0 && (
         <div className="pl-9 mt-1">
           <button
@@ -239,4 +235,3 @@ export function CommentList({
 }
 
 export default CommentList;
-

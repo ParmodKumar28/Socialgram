@@ -1,4 +1,3 @@
-// Error Handler
 export class ErrorHandler extends Error {
   constructor(statusCode, error) {
     super(error);

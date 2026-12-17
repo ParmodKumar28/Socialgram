@@ -1,12 +1,10 @@
 import axios from "axios";
 import BASE_URL from "../redux/baseUrl";
 
-// Create configured Axios instance
 const apiClient = axios.create({
   baseURL: BASE_URL,
 });
 
-// Request Interceptor: Automatically attach Bearer token to all outgoing requests
 apiClient.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem("auth-token");
@@ -18,7 +16,6 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response Interceptor: Uniform error formatting & 401 session expiry handling
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
@@ -43,7 +40,6 @@ apiClient.interceptors.response.use(
       error.message ||
       "An unexpected error occurred.";
 
-    // Normalize error message for easier consumption in thunks/components
     error.customMessage = message;
 
     return Promise.reject(error);

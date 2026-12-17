@@ -29,4 +29,3 @@ export const SOCKET_URL = isProd
   : "http://localhost:8000";
 
 export default BASE_URL;
-

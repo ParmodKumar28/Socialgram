@@ -27,19 +27,16 @@ export function MainLayout() {
           : "min-h-screen"
       }`}
     >
-      {/* Desktop Left Navigation Rail */}
       <div className="hidden md:block flex-shrink-0">
         <LeftSidebar />
       </div>
 
-      {/* Mobile Top Header (Hidden on Messages and Reels for full immersion) */}
       {!isMessagesPage && !isReelsPage && (
         <div className="md:hidden flex-shrink-0">
           <Header />
         </div>
       )}
 
-      {/* Main Content View (Responsive margin and padding) */}
       <main
         className={`flex-1 md:ml-[84px] ${
           isReelsPage
@@ -52,14 +49,12 @@ export function MainLayout() {
         <Outlet />
       </main>
 
-      {/* Mobile Bottom Navigation */}
       {!isMessagesPage && (
         <div className="md:hidden flex-shrink-0">
           <Footer />
         </div>
       )}
 
-      {/* Quick Access Chat Drawer / Floating Messenger (Mobile & Desktop) */}
       {!isMessagesPage && (
         <QuickChatDrawer />
       )}

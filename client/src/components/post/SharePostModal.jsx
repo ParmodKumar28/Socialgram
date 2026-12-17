@@ -15,7 +15,7 @@ import {
   sendMessageAsync,
 } from "../../redux/slices/chatSlice";
 import { userService, followerService } from "../../services";
-import { useSocket } from "../../context/SocketContext";
+import { useSocket } from "../../context/useSocket";
 import toast from "react-hot-toast";
 
 export function SharePostModal({ post, isOpen, onClose }) {
@@ -32,7 +32,6 @@ export function SharePostModal({ post, isOpen, onClose }) {
   const [isSending, setIsSending] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  // Load conversations and following list on open
   useEffect(() => {
     if (!isOpen) return;
 
@@ -58,13 +57,11 @@ export function SharePostModal({ post, isOpen, onClose }) {
     loadFollowing();
   }, [isOpen, dispatch, currentUserId, signedUser?._id, conversations.length]);
 
-  // Combined default contacts: recent conversation partners + followed users
   const defaultUsers = useMemo(() => {
     const list = [];
     const seenIds = new Set();
     const myIdStr = (currentUserId || signedUser?._id)?.toString();
 
-    // 1. Add recent conversation partners first
     conversations.forEach((conv) => {
       const part = conv.participant;
       const id = (part?._id || part?.id)?.toString();
@@ -74,7 +71,6 @@ export function SharePostModal({ post, isOpen, onClose }) {
       }
     });
 
-    // 2. Add following users who are not already added
     followingUsers.forEach((u) => {
       const id = (u._id || u.id)?.toString();
       if (id && id !== myIdStr && !seenIds.has(id)) {
@@ -86,7 +82,6 @@ export function SharePostModal({ post, isOpen, onClose }) {
     return list;
   }, [conversations, followingUsers, currentUserId, signedUser?._id]);
 
-  // Live search users when query changes
   useEffect(() => {
     if (!searchQuery.trim()) {
       setSearchResults([]);
@@ -197,7 +192,6 @@ export function SharePostModal({ post, isOpen, onClose }) {
         className="bg-white rounded-2xl w-full max-w-md max-h-[85vh] flex flex-col shadow-2xl overflow-hidden border border-gray-200 animate-in zoom-in-95 duration-150"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
           <div className="w-8" />
           <h2 className="text-base font-semibold text-gray-900">Share</h2>
@@ -211,7 +205,6 @@ export function SharePostModal({ post, isOpen, onClose }) {
           </button>
         </div>
 
-        {/* Search Bar */}
         <div className="p-3 border-b border-gray-100">
           <div className="flex items-center bg-[#EFEFEF] rounded-xl px-3 py-2 text-sm text-gray-900 focus-within:ring-1 focus-within:ring-gray-300">
             <IoSearchOutline className="text-gray-500 text-lg mr-2 flex-shrink-0" />
@@ -234,7 +227,6 @@ export function SharePostModal({ post, isOpen, onClose }) {
           </div>
         </div>
 
-        {/* Users List */}
         <div className="flex-1 overflow-y-auto p-2 space-y-1 divide-y divide-transparent min-h-[220px] max-h-[340px]">
           {displayUsers.length > 0 ? (
             displayUsers.map((user) => {
@@ -272,7 +264,6 @@ export function SharePostModal({ post, isOpen, onClose }) {
                     </div>
                   </div>
 
-                  {/* Selection Checkbox Pill */}
                   <div
                     className={`w-6 h-6 rounded-full border flex items-center justify-center transition-all ${
                       isSelected
@@ -303,7 +294,6 @@ export function SharePostModal({ post, isOpen, onClose }) {
           )}
         </div>
 
-        {/* Message Input when 1+ users selected */}
         {selectedUserIds.length > 0 && (
           <div className="px-3 pt-2 pb-1 border-t border-gray-100 bg-gray-50">
             <input
@@ -316,7 +306,6 @@ export function SharePostModal({ post, isOpen, onClose }) {
           </div>
         )}
 
-        {/* Footer Actions */}
         <div className="p-3 border-t border-gray-100 bg-white flex items-center gap-2">
           {selectedUserIds.length > 0 ? (
             <button

@@ -2,10 +2,12 @@ import { useState } from "react";
 import { FaEye } from "react-icons/fa";
 import { RiEyeCloseFill } from "react-icons/ri";
 import { useDispatch } from "react-redux";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { resetPasswordAsync } from "../../redux/slices/usersSlice";
 
 export function ResetPasswordPage() {
+  const [searchParams] = useSearchParams();
+  const [email, setEmail] = useState(searchParams.get("email") || "");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [otp, setOtp] = useState("");
@@ -16,23 +18,22 @@ export function ResetPasswordPage() {
 
   const handleResetPassword = async (e) => {
     e.preventDefault();
-    if (!newPassword || newPassword !== confirmPassword || !otp) return;
+    if (!isFormValid) return;
     try {
       await dispatch(
-        resetPasswordAsync({ newPassword, confirmPassword, otp })
+        resetPasswordAsync({ email, newPassword, confirmPassword, otp })
       ).unwrap();
       navigate("/login");
     } catch {
-      // Handled in thunk
+      // The thunk already shows an error toast
     }
   };
 
   const isFormValid =
-    newPassword && confirmPassword && newPassword === confirmPassword && otp;
+    email && newPassword && newPassword === confirmPassword && otp;
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col justify-between items-center py-6 px-4">
-      {/* Top Nav */}
       <nav className="w-full max-w-4xl flex items-center justify-between border-b border-gray-200 pb-4 mb-8">
         <Link
           to="/"
@@ -57,7 +58,6 @@ export function ResetPasswordPage() {
         </div>
       </nav>
 
-      {/* Main Container */}
       <div className="w-full max-w-sm bg-white border border-gray-300 rounded-xl shadow-sm flex flex-col items-center p-8">
         <h2 className="font-bold text-gray-900 text-base mb-1">
           Create a strong password
@@ -67,6 +67,16 @@ export function ResetPasswordPage() {
         </p>
 
         <form onSubmit={handleResetPassword} className="w-full flex flex-col space-y-3">
+          <input
+            type="email"
+            className="bg-gray-50 border border-gray-300 rounded-md px-3 py-2 text-sm focus:bg-white focus:outline-none focus:ring-1 focus:ring-gray-400"
+            name="email"
+            placeholder="Email address"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+
           <input
             type="text"
             className="bg-gray-50 border border-gray-300 rounded-md px-3 py-2 text-sm focus:bg-white focus:outline-none focus:ring-1 focus:ring-gray-400"

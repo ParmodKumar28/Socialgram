@@ -22,7 +22,6 @@ export function PostActions({
   return (
     <div className={className}>
       <div className="flex items-center space-x-4">
-        {/* Like */}
         <div className="flex items-center space-x-1.5">
           <button
             type="button"
@@ -48,7 +47,6 @@ export function PostActions({
           )}
         </div>
 
-        {/* Comment */}
         <button
           type="button"
           onClick={onToggleComments}
@@ -63,7 +61,6 @@ export function PostActions({
           )}
         </button>
 
-        {/* Share */}
         <button
           type="button"
           onClick={onOpenShare}
@@ -74,7 +71,6 @@ export function PostActions({
         </button>
       </div>
 
-      {/* Save / Bookmark */}
       <button
         type="button"
         onClick={onToggleSave}

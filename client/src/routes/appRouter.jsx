@@ -5,7 +5,6 @@ import PageLoader from "../components/common/PageLoader";
 import ProtectedRoute from "../components/common/ProtectedRoute";
 import MainLayout from "../components/layout/MainLayout";
 
-// Lazy-loaded Views
 const LoginPage = lazy(() => import("../pages/auth/LoginPage"));
 const SignupPage = lazy(() => import("../pages/auth/SignupPage"));
 const ForgotPasswordPage = lazy(() => import("../pages/auth/ForgotPasswordPage"));
@@ -30,13 +29,11 @@ const withSuspense = (Component) => (
 );
 
 export const router = createBrowserRouter([
-  // Public Auth Routes
   { path: "/login", element: withSuspense(<LoginPage />) },
   { path: "/sign-up", element: withSuspense(<SignupPage />) },
   { path: "/forgot-password", element: withSuspense(<ForgotPasswordPage />) },
   { path: "/reset-password", element: withSuspense(<ResetPasswordPage />) },
 
-  // Protected App Routes wrapped in MainLayout
   {
     path: "/",
     element: (
@@ -60,7 +57,6 @@ export const router = createBrowserRouter([
     ],
   },
 
-  // 404 Fallback
   { path: "*", element: withSuspense(<NotFoundPage />) },
 ]);
 

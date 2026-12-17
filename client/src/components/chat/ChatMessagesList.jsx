@@ -49,7 +49,6 @@ export function ChatMessagesList({
     }
   }, [containerRef, endRef]);
 
-  // Handle scroll position and toggle floating scroll-to-bottom button
   const handleScroll = (e) => {
     if (externalHandleScroll) {
       externalHandleScroll(e);
@@ -61,7 +60,6 @@ export function ChatMessagesList({
     setShowScrollBottom(!isNear);
   };
 
-  // Reset scroll state on conversation switch
   useEffect(() => {
     initialScrollDoneRef.current = false;
     setShowScrollBottom(false);
@@ -69,7 +67,6 @@ export function ChatMessagesList({
     prevMessagesLengthRef.current = 0;
   }, [activeConversationId]);
 
-  // Reliably scroll to the last message on chat open and on new incoming/sent messages
   useEffect(() => {
     if (!activeConversationId) return;
 
@@ -92,7 +89,6 @@ export function ChatMessagesList({
     prevMessagesLengthRef.current = messages.length;
   }, [messages, activeConversationId, scrollToBottom]);
 
-  // Auto-reveal typing indicator when partner starts typing
   useEffect(() => {
     if (isTyping && isNearBottomRef.current) {
       const timer = setTimeout(() => {
@@ -106,7 +102,6 @@ export function ChatMessagesList({
 
   return (
     <div className="relative flex-1 flex flex-col h-full min-h-0 overflow-hidden bg-white">
-      {/* Scrollable messages feed */}
       <div
         ref={containerRef}
         onScroll={handleScroll}
@@ -114,7 +109,6 @@ export function ChatMessagesList({
           compact ? "p-3.5 space-y-2.5" : "px-5 py-4 space-y-3"
         } bg-white scrollbar-none flex flex-col`}
       >
-        {/* Profile Card Banner at top of chat */}
         <div
           className={`flex flex-col items-center text-center border-b border-gray-100 ${
             compact ? "py-4 mb-2" : "py-8 mb-4"
@@ -153,7 +147,6 @@ export function ChatMessagesList({
           </Link>
         </div>
 
-        {/* Loading state */}
         {loadingMessages && messages.length === 0 ? (
           <div
             className={`${
@@ -189,7 +182,6 @@ export function ChatMessagesList({
           </div>
         )}
 
-        {/* Live Typing Indicator: Fully visible without cut-off */}
         {isTyping && (
           <div className="flex items-center space-x-2 py-2 px-1 my-1 flex-shrink-0 animate-in fade-in duration-200">
             <div className="bg-[#EFEFEF] px-4 py-2.5 rounded-2xl rounded-bl-sm flex items-center space-x-1.5 shadow-2xs">
@@ -204,7 +196,6 @@ export function ChatMessagesList({
         <div ref={endRef} className="h-1 w-full flex-shrink-0" />
       </div>
 
-      {/* Floating Scroll to Bottom Down Button on Right Side */}
       {showScrollBottom && (
         <button
           type="button"

@@ -23,7 +23,6 @@ export function ReelActions({
 }) {
   return (
     <div className="absolute right-2.5 sm:right-3 bottom-20 z-20 flex flex-col items-center space-y-4 select-none">
-      {/* Like */}
       <div className="flex flex-col items-center">
         <button
           type="button"
@@ -46,7 +45,6 @@ export function ReelActions({
         </button>
       </div>
 
-      {/* Comment */}
       <div className="flex flex-col items-center">
         <button
           type="button"
@@ -61,7 +59,6 @@ export function ReelActions({
         </span>
       </div>
 
-      {/* Share */}
       <button
         type="button"
         onClick={onOpenShare}
@@ -71,7 +68,6 @@ export function ReelActions({
         <IoPaperPlaneOutline className="text-2xl text-white" />
       </button>
 
-      {/* Bookmark */}
       <button
         type="button"
         onClick={onToggleSave}
@@ -85,7 +81,6 @@ export function ReelActions({
         )}
       </button>
 
-      {/* Rotating Vinyl Disc */}
       <div className="pt-1">
         <div className="w-8 h-8 rounded-full border-2 border-white/90 bg-black flex items-center justify-center shadow-2xl animate-spin [animation-duration:5s]">
           <Avatar

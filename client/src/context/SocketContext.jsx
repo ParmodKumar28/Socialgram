@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { usersSelector } from "../redux/slices/usersSlice";
 import Avatar from "../components/common/Avatar";
@@ -20,15 +20,13 @@ import {
   connectSocket,
   disconnectSocket,
   getSocket,
-  joinConversationRoom,
-  leaveConversationRoom,
   sendTypingNotification,
   sendStopTypingNotification,
   sendMarkSeenNotification,
 } from "../services/socketService";
+import { SocketContext } from "./useSocket";
 import toast from "react-hot-toast";
 
-const SocketContext = createContext(null);
 
 export function SocketProvider({ children }) {
   const dispatch = useDispatch();
@@ -48,14 +46,12 @@ export function SocketProvider({ children }) {
     const socket = connectSocket(userId);
     if (!socket) return;
 
-    // 1. New incoming message
     const handleReceiveMessage = (data) => {
       const { message, conversationId } = data || {};
       if (!message) return;
 
       dispatch(addIncomingMessage(message));
 
-      // If message is not for currently open conversation, show cool Instagram toast preview
       const isCurrentChat =
         activeConvIdRef.current &&
         activeConvIdRef.current.toString() ===
@@ -111,7 +107,6 @@ export function SocketProvider({ children }) {
       }
     };
 
-    // 2. Outgoing message echo (across other tabs of current user)
     const handleMessageSent = (data) => {
       const { message } = data || {};
       if (message) {
@@ -119,7 +114,6 @@ export function SocketProvider({ children }) {
       }
     };
 
-    // 3. Message seen receipt
     const handleMessagesSeen = (data) => {
       const { conversationId } = data || {};
       if (conversationId) {
@@ -127,7 +121,6 @@ export function SocketProvider({ children }) {
       }
     };
 
-    // 4. Message unsent / deleted
     const handleMessageDeleted = (data) => {
       const { messageId, conversationId } = data || {};
       if (messageId) {
@@ -135,7 +128,6 @@ export function SocketProvider({ children }) {
       }
     };
 
-    // 5. Typing indicator
     const handleUserTyping = (data) => {
       const { conversationId, senderId, username } = data || {};
       if (conversationId && senderId !== userId) {
@@ -163,7 +155,6 @@ export function SocketProvider({ children }) {
       }
     };
 
-    // 6. Online presence
     const handleOnlineUsersList = (data) => {
       if (data?.onlineUsers) {
         dispatch(setOnlineUsers(data.onlineUsers));
@@ -176,7 +167,6 @@ export function SocketProvider({ children }) {
       }
     };
 
-    // 7. Live Notification (Likes, Comments, Follows, Stories, etc.)
     const handleNewNotification = (notification) => {
       if (notification) {
         dispatch(addIncomingNotification(notification));
@@ -257,7 +247,6 @@ export function SocketProvider({ children }) {
       }
     };
 
-    // Register all event listeners
     socket.on("receive_message", handleReceiveMessage);
     socket.on("message_sent", handleMessageSent);
     socket.on("messages_seen", handleMessagesSeen);
@@ -295,21 +284,9 @@ export function SocketProvider({ children }) {
     sendTyping: sendTypingNotification,
     sendStopTyping: sendStopTypingNotification,
     sendMarkSeen: sendMarkSeenNotification,
-    joinConversation: joinConversationRoom,
-    leaveConversation: leaveConversationRoom,
   };
 
   return (
     <SocketContext.Provider value={value}>{children}</SocketContext.Provider>
   );
 }
-
-export const useSocket = () => {
-  const context = useContext(SocketContext);
-  if (!context) {
-    throw new Error("useSocket must be used within a SocketProvider");
-  }
-  return context;
-};
-
-export default SocketContext;

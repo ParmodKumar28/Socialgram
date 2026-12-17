@@ -14,7 +14,6 @@ const initialState = {
   error: null,
 };
 
-// Fetch conversations
 export const fetchConversationsAsync = createAsyncThunk(
   "chat/fetchConversations",
   async (_, { rejectWithValue }) => {
@@ -29,7 +28,6 @@ export const fetchConversationsAsync = createAsyncThunk(
   }
 );
 
-// Get or create conversation with a user
 export const getOrCreateConversationAsync = createAsyncThunk(
   "chat/getOrCreateConversation",
   async (recipientId, { rejectWithValue }) => {
@@ -43,7 +41,6 @@ export const getOrCreateConversationAsync = createAsyncThunk(
   }
 );
 
-// Fetch messages for active conversation
 export const fetchMessagesAsync = createAsyncThunk(
   "chat/fetchMessages",
   async (conversationId, { rejectWithValue }) => {
@@ -61,7 +58,6 @@ export const fetchMessagesAsync = createAsyncThunk(
   }
 );
 
-// Send message
 export const sendMessageAsync = createAsyncThunk(
   "chat/sendMessage",
   async (formData, { rejectWithValue }) => {
@@ -78,7 +74,6 @@ export const sendMessageAsync = createAsyncThunk(
   }
 );
 
-// Mark conversation as seen
 export const markSeenAsync = createAsyncThunk(
   "chat/markSeen",
   async (conversationId, { rejectWithValue }) => {
@@ -91,7 +86,6 @@ export const markSeenAsync = createAsyncThunk(
   }
 );
 
-// Delete / Unsend message
 export const deleteMessageAsync = createAsyncThunk(
   "chat/deleteMessage",
   async (messageId, { rejectWithValue }) => {
@@ -140,7 +134,6 @@ const chatSlice = createSlice({
           state.messages.push(newMessage);
         }
       }
-      // Update last message in conversations list
       const conv = state.conversations.find(
         (c) => c._id?.toString() === newMsgConvId
       );
@@ -209,7 +202,6 @@ const chatSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      // Fetch Conversations
       .addCase(fetchConversationsAsync.pending, (state) => {
         state.loadingConversations = true;
       })
@@ -222,7 +214,6 @@ const chatSlice = createSlice({
         state.error = action.payload;
       })
 
-      // Get or Create Conversation
       .addCase(getOrCreateConversationAsync.fulfilled, (state, action) => {
         const conv = action.payload;
         if (conv) {
@@ -233,7 +224,6 @@ const chatSlice = createSlice({
         }
       })
 
-      // Fetch Messages
       .addCase(fetchMessagesAsync.pending, (state) => {
         state.loadingMessages = true;
       })
@@ -246,7 +236,6 @@ const chatSlice = createSlice({
         state.error = action.payload;
       })
 
-      // Send Message
       .addCase(sendMessageAsync.pending, (state) => {
         state.sendingMessage = true;
       })
@@ -257,7 +246,6 @@ const chatSlice = createSlice({
           if (!state.messages.some((m) => m._id === message._id)) {
             state.messages.push(message);
           }
-          // Update conversation in list
           const conv = state.conversations.find((c) => c._id === conversationId);
           if (conv) {
             conv.lastMessage = {
@@ -275,7 +263,6 @@ const chatSlice = createSlice({
         state.sendingMessage = false;
       })
 
-      // Mark Seen
       .addCase(markSeenAsync.fulfilled, (state, action) => {
         const conversationId = action.payload;
         const convIdStr = conversationId?.toString();
@@ -297,7 +284,6 @@ const chatSlice = createSlice({
         }
       })
 
-      // Delete Message
       .addCase(deleteMessageAsync.fulfilled, (state, action) => {
         const { messageId } = action.payload;
         state.messages = state.messages.filter((m) => m._id !== messageId);

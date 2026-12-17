@@ -220,7 +220,6 @@ const followersSlice = createSlice({
           state.followStatus = "pending";
         }
 
-        // Keep local following array in sync
         if (status === "accepted" || isFollowing === true) {
           if (
             followingId &&

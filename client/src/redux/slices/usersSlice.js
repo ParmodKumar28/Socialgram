@@ -58,7 +58,6 @@ export const logoutAsync = createAsyncThunk("users/logout", async () => {
   }
 });
 
-// Fetches either a specific profile user (when userId provided) or refreshes the logged-in user
 export const userDataAsync = createAsyncThunk(
   "users/details",
   async (params = {}, { getState }) => {
@@ -104,9 +103,10 @@ export const forgotPasswordOtpAsync = createAsyncThunk(
 
 export const resetPasswordAsync = createAsyncThunk(
   "users/reset-password",
-  async ({ newPassword, confirmPassword, otp }) => {
+  async ({ email, newPassword, confirmPassword, otp }) => {
     try {
       const response = await userService.resetPassword({
+        email,
         password: newPassword,
         confirmPassword,
         resetToken: otp,
@@ -177,7 +177,7 @@ const INITIAL_STATE = {
   signUpLoading: false,
   loginLoading: false,
   userLoading: false,
-  profileUser: null, // Specific profile user currently being viewed
+  profileUser: null,
   userData: storedUser ? { user: storedUser } : null,
 };
 
@@ -249,16 +249,13 @@ const usersSlice = createSlice({
 
         const { data, isSpecificTarget, userId } = action.payload;
         if (isSpecificTarget) {
-          // If a specific profile is being inspected
           state.profileUser = data?.user || null;
-          // If viewing own profile, also keep signedUser fresh
           if (userId === state.userId && data?.user) {
             state.signedUser = { ...state.signedUser, ...data.user };
             state.userData = { user: state.signedUser };
             localStorage.setItem("signedUser", JSON.stringify(state.signedUser));
           }
         } else {
-          // Refreshing the logged-in user
           if (data?.user) {
             state.signedUser = { ...state.signedUser, ...data.user };
             state.userData = { user: state.signedUser };

@@ -35,14 +35,13 @@ export function SignupPage() {
         navigate("/");
       }
     } catch {
-      // Error handled in thunk
+      // The thunk already shows an error toast
     }
   };
 
   return (
     <>
       <main className="flex justify-center items-center select-none min-h-screen py-8">
-        {/* iPhone image */}
         <div className="hidden md:inline-block mx-10 lg:mx-20 mb-10 max-w-sm">
           <img
             className="w-full drop-shadow-2xl"
@@ -51,30 +50,25 @@ export function SignupPage() {
           />
         </div>
 
-        {/* Form container */}
         <div>
           <div className="w-5/6 md:w-[22rem] flex flex-col px-8 py-8 justify-center items-center mx-auto sm:border rounded-lg shadow-lg bg-white">
-            {/* Branding Logo */}
             <InstagramLogo />
 
             <p className="text-center mb-2 font-medium text-gray-500 text-sm">
               Sign up to see photos and videos from your friends.
             </p>
 
-            {/* Login with facebook */}
             <div className="flex items-center gap-2 bg-sky-500 hover:bg-sky-600 text-white p-2 rounded-md w-full justify-center select-none cursor-pointer transition">
               <FaFacebookSquare className="text-2xl" />
               <p className="font-medium text-sm">Log in With Facebook</p>
             </div>
 
-            {/* OR */}
             <div className="my-4 flex items-center gap-2 w-full">
               <span className="w-1/2 border-t-2"></span>
               <p className="font-medium text-gray-500 mx-2">OR</p>
               <span className="w-1/2 border-t-2"></span>
             </div>
 
-            {/* Form */}
             <form onSubmit={handleSignUp} className="flex flex-col items-center w-full">
               <input
                 className="my-1 px-3 py-1 h-10 border-2 w-full text-sm focus:outline-slate-600 rounded"
@@ -142,7 +136,6 @@ export function SignupPage() {
             </form>
           </div>
 
-          {/* Have an account */}
           <div className="w-5/6 text-center md:w-[22rem] mx-auto my-4 py-4 sm:border rounded-lg shadow-lg bg-white">
             <p className="text-base">
               Have an account?{" "}
@@ -152,7 +145,6 @@ export function SignupPage() {
             </p>
           </div>
 
-          {/* Download App (Visual Only) */}
           <div className="mx-auto my-2 w-[22rem] flex flex-col items-center gap-4 select-none">
             <p className="text-center text-sm text-gray-600">Get The App</p>
             <div className="flex w-full gap-2 justify-center">
@@ -175,7 +167,6 @@ export function SignupPage() {
         </div>
       </main>
 
-      {/* Footer */}
       <footer className="py-10 flex flex-col gap-2.5 items-center text-xs text-gray-500 w-auto px-4">
         <div className="flex gap-4 flex-wrap justify-center items-center text-gray-400">
           <span>English (UK)</span>
@@ -190,4 +181,3 @@ export function SignupPage() {
 }
 
 export default SignupPage;
-

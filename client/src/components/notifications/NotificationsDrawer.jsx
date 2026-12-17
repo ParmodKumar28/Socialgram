@@ -43,7 +43,6 @@ export function NotificationsDrawer({ isOpen, onClose }) {
     }
   }, [isOpen, dispatch, currentUserId, signedUser?._id]);
 
-  // Synchronize followed user IDs
   useEffect(() => {
     const ids = new Set();
     if (Array.isArray(following)) {
@@ -68,7 +67,6 @@ export function NotificationsDrawer({ isOpen, onClose }) {
     setFollowedUserIds(ids);
   }, [following, signedUser?.following]);
 
-  // Group activity into time buckets: Today, This week, Earlier
   const groupedActivity = useMemo(() => {
     const now = Date.now();
     const oneDay = 24 * 60 * 60 * 1000;
@@ -126,7 +124,6 @@ export function NotificationsDrawer({ isOpen, onClose }) {
     const targetStr = targetUserId.toString();
     const wasFollowing = followedUserIds.has(targetStr);
 
-    // Optimistic toggle
     setFollowedUserIds((prev) => {
       const next = new Set(prev);
       if (wasFollowing) next.delete(targetStr);
@@ -148,7 +145,6 @@ export function NotificationsDrawer({ isOpen, onClose }) {
       }
     } catch (err) {
       console.error("Failed to toggle follow:", err);
-      // Revert on error
       setFollowedUserIds((prev) => {
         const next = new Set(prev);
         if (wasFollowing) next.add(targetStr);
@@ -232,7 +228,6 @@ export function NotificationsDrawer({ isOpen, onClose }) {
           </div>
         </div>
 
-        {/* Right Action: Post Media Preview or Follow Button */}
         {isPostRelated && act.post?.media ? (
           <button
             type="button"
@@ -289,7 +284,6 @@ export function NotificationsDrawer({ isOpen, onClose }) {
             className="w-full sm:w-[410px] bg-white h-full shadow-2xl border-r border-gray-200 flex flex-col justify-between select-none animate-in slide-in-from-left duration-300 md:rounded-r-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-          {/* Header */}
           <div className="px-6 pt-6 pb-4 border-b border-gray-100 flex items-center justify-between">
             {viewingAllRequests ? (
               <div className="flex items-center space-x-3">
@@ -317,9 +311,7 @@ export function NotificationsDrawer({ isOpen, onClose }) {
             </button>
           </div>
 
-          {/* Scrollable Content */}
           <div className="flex-1 overflow-y-auto px-4 py-4 space-y-6 scrollbar-none">
-            {/* Loading Skeleton */}
             {loading ? (
               <div className="space-y-4 py-1 animate-pulse">
                 <div className="h-4 w-20 bg-gray-200 rounded-md" />
@@ -403,9 +395,7 @@ export function NotificationsDrawer({ isOpen, onClose }) {
                 )}
               </div>
             ) : (
-              /* Main View: Grouped Sections */
               <>
-                {/* Follow Requests Summary Row */}
                 {requests.length > 0 && (
                   <div
                     onClick={() => setViewingAllRequests(true)}
@@ -447,7 +437,6 @@ export function NotificationsDrawer({ isOpen, onClose }) {
                   </div>
                 )}
 
-                {/* Empty State */}
                 {activity.length === 0 && requests.length === 0 && !loading && (
                   <div className="p-8 bg-gray-50 rounded-2xl text-center my-6">
                     <p className="text-sm text-gray-600 font-semibold mb-1">
@@ -459,7 +448,6 @@ export function NotificationsDrawer({ isOpen, onClose }) {
                   </div>
                 )}
 
-                {/* Today's Activity */}
                 {groupedActivity.today.length > 0 && (
                   <div className="space-y-2">
                     <span className="font-bold text-sm text-gray-900 block px-1">
@@ -471,7 +459,6 @@ export function NotificationsDrawer({ isOpen, onClose }) {
                   </div>
                 )}
 
-                {/* This Week's Activity */}
                 {groupedActivity.thisWeek.length > 0 && (
                   <div className="space-y-2">
                     <span className="font-bold text-sm text-gray-900 block px-1">
@@ -483,7 +470,6 @@ export function NotificationsDrawer({ isOpen, onClose }) {
                   </div>
                 )}
 
-                {/* Earlier Activity */}
                 {groupedActivity.earlier.length > 0 && (
                   <div className="space-y-2">
                     <span className="font-bold text-sm text-gray-900 block px-1">
@@ -501,7 +487,6 @@ export function NotificationsDrawer({ isOpen, onClose }) {
       </div>
       )}
 
-      {/* Full Post Details Modal on notification click */}
       {selectedPost && (
         <PostDetailsModal
           post={selectedPost}

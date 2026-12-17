@@ -62,8 +62,8 @@ const storySchema = new mongoose.Schema(
     ],
     expiresAt: {
       type: Date,
-      default: () => new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
-      index: { expires: 0 }, // MongoDB TTL auto-cleanup
+      default: () => new Date(Date.now() + 24 * 60 * 60 * 1000),
+      index: { expires: 0 },
     },
   },
   { timestamps: true }

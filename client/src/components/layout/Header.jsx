@@ -28,12 +28,10 @@ export function Header() {
     dispatch(fetchConversationsAsync());
   }, [dispatch]);
 
-  // Smooth auto-hide on scroll down, show on scroll up
   useEffect(() => {
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
 
-      // Always show when near top
       if (currentScrollY < 20) {
         setIsVisible(true);
         lastScrollYRef.current = currentScrollY;
@@ -43,10 +41,8 @@ export function Header() {
       const diff = currentScrollY - lastScrollYRef.current;
       if (Math.abs(diff) > 6) {
         if (diff > 0 && currentScrollY > 50) {
-          // Scrolling down
           setIsVisible(false);
         } else if (diff < 0) {
-          // Scrolling up
           setIsVisible(true);
         }
         lastScrollYRef.current = currentScrollY;
@@ -94,14 +90,11 @@ export function Header() {
           isVisible ? "translate-y-0" : "-translate-y-full"
         }`}
       >
-        {/* Instagram Logo (Click to scroll to top) */}
         <Link to="/" onClick={handleLogoClick} className="flex items-center">
           <InstagramLogo size="text-2xl" className="pb-0 pt-0" />
         </Link>
 
-        {/* Right Action Icons (Notifications, Direct Messages & Logout) */}
         <div className="flex items-center space-x-3.5 text-black">
-          {/* Notifications */}
           <button
             onClick={handleOpenNotifications}
             aria-label="Notifications"
@@ -113,7 +106,6 @@ export function Header() {
             )}
           </button>
 
-          {/* Direct Messages */}
           <Link
             to="/messages"
             aria-label="Messages"
@@ -127,7 +119,6 @@ export function Header() {
             )}
           </Link>
 
-          {/* Logout */}
           <button
             onClick={handleLogout}
             aria-label="Log out"
@@ -139,7 +130,6 @@ export function Header() {
         </div>
       </header>
 
-      {/* Notifications Drawer */}
       <NotificationsDrawer
         isOpen={showNotifications}
         onClose={() => setShowNotifications(false)}

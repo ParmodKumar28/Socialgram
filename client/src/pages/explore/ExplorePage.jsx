@@ -24,14 +24,13 @@ export function ExplorePage() {
   const [recentSearches, setRecentSearches] = useState([]);
   const [posts, setPosts] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [activeFilter, setActiveFilter] = useState("all"); // "all" | "photos" | "videos"
+  const [activeFilter, setActiveFilter] = useState("all");
   const [selectedPost, setSelectedPost] = useState(null);
 
   const searchContainerRef = useRef(null);
   const searchInputRef = useRef(null);
   const navigate = useNavigate();
 
-  // Load recent searches from localStorage
   useEffect(() => {
     try {
       const stored = localStorage.getItem(RECENT_SEARCHES_KEY);
@@ -43,7 +42,6 @@ export function ExplorePage() {
     }
   }, []);
 
-  // Fetch explore posts
   useEffect(() => {
     const fetchExplorePosts = async () => {
       setIsLoading(true);
@@ -63,7 +61,6 @@ export function ExplorePage() {
     fetchExplorePosts();
   }, []);
 
-  // Close search dropdown on click outside
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (
@@ -77,7 +74,6 @@ export function ExplorePage() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Debounced user search
   useEffect(() => {
     if (!searchQuery.trim()) {
       setSearchResults([]);
@@ -158,7 +154,6 @@ export function ExplorePage() {
     }
   };
 
-  // Filter explore posts
   const filteredPosts = useMemo(() => {
     if (activeFilter === "photos") {
       return posts.filter((p) => !isVideoMedia(p.media, p.mediaType));
@@ -172,7 +167,6 @@ export function ExplorePage() {
   return (
     <div className="min-h-screen bg-white md:bg-[#FAFAFA] pb-16 md:pb-10 pt-4 md:pt-6">
       <div className="max-w-[960px] mx-auto px-2 sm:px-4">
-        {/* Search Bar Section */}
         <div ref={searchContainerRef} className="relative max-w-xl mx-auto mb-6 z-30">
           <div className="relative flex items-center">
             <div className="absolute left-4 text-gray-400 pointer-events-none flex items-center">
@@ -204,11 +198,9 @@ export function ExplorePage() {
             )}
           </div>
 
-          {/* Search Dropdown / Recent Searches */}
           {isSearchFocused && (
             <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-dropdown border border-gray-100 max-h-[380px] overflow-y-auto z-40 p-2 animate-in fade-in zoom-in-95 duration-150 scrollbar-none">
               {searchQuery.trim() ? (
-                /* Live Search Results */
                 <div>
                   {isSearching ? (
                     <div className="py-8 text-center text-xs text-gray-400">
@@ -256,7 +248,6 @@ export function ExplorePage() {
                   )}
                 </div>
               ) : (
-                /* Recent Searches */
                 <div>
                   <div className="flex items-center justify-between px-3 py-1.5 border-b border-gray-50">
                     <span className="font-bold text-xs text-gray-800 uppercase tracking-wider">
@@ -327,7 +318,6 @@ export function ExplorePage() {
           )}
         </div>
 
-        {/* Filter Tabs */}
         <div className="flex items-center justify-center space-x-2 mb-6">
           <button
             type="button"
@@ -364,7 +354,6 @@ export function ExplorePage() {
           </button>
         </div>
 
-        {/* Explore Posts Grid */}
         {isLoading ? (
           <div className="grid grid-cols-3 gap-1 md:gap-4">
             {[...Array(9)].map((_, index) => (
@@ -405,7 +394,6 @@ export function ExplorePage() {
                     />
                   )}
 
-                  {/* Media Type Icon in top-right */}
                   <div className="absolute top-2 right-2 text-white drop-shadow-md z-10">
                     {isVideo ? (
                       <IoFilmOutline className="text-lg" />
@@ -417,7 +405,6 @@ export function ExplorePage() {
                     )}
                   </div>
 
-                  {/* Dark hover overlay with like & comment counts */}
                   <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center space-x-6 text-white font-bold text-sm z-20">
                     <div className="flex items-center space-x-1.5">
                       <IoHeartSharp className="text-xl text-white" />
@@ -447,7 +434,6 @@ export function ExplorePage() {
         )}
       </div>
 
-      {/* Post Details Modal */}
       {selectedPost && (
         <PostDetailsModal
           post={selectedPost}

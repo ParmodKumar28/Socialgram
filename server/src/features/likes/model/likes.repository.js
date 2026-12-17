@@ -1,92 +1,66 @@
-// Like's repository is here for handling database function's
-// Imports
-import { ObjectId } from "mongodb";
+import mongoose from "mongoose";
 import PostModel from "../../posts/model/posts.schema.js";
 import LikeModel from "./likes.schema.js";
 import { ErrorHandler } from "../../../utils/errorHandler.js";
 import CommentModel from "../../comments/model/comment.schema.js";
+import { assertCanView } from "../../../utils/access.js";
 
-// Getting likes on comment or post from database
-export const getLikesDb = async (id, type) => {
-  try {
-    let likeable;
-    if (type === "Post") {
-      likeable = await PostModel.findById(id);
-    } else if (type === "Comment") {
-      likeable = await CommentModel.findById(id);
-    }
+const { ObjectId } = mongoose.Types;
 
-    if (!likeable) {
-      throw new ErrorHandler(
-        400,
-        `No ${type.toLowerCase()} found with this ID`
-      );
-    }
-
-    const likes = await LikeModel.find({
-      likeable: new ObjectId(id),
-      on_model: type,
-    })
-      .populate({ path: "user", select: "name username profilePic gender _id" })
-      .populate("likeable");
-
-    return likes || [];
-  } catch (error) {
-    throw error;
+// Loads the post or comment and checks the user is allowed to see the post it belongs to
+const findLikeable = async (id, type, userId) => {
+  const Model = type === "Post" ? PostModel : CommentModel;
+  const likeable = await Model.findById(id);
+  if (!likeable) {
+    throw new ErrorHandler(400, `No ${type.toLowerCase()} found with this ID`);
   }
+
+  const post = type === "Post" ? likeable : await PostModel.findById(likeable.post);
+  await assertCanView(userId, post?.user);
+  return likeable;
 };
 
-// Toggling like on comment or post here in the database
+export const getLikesDb = async (id, type, userId) => {
+  await findLikeable(id, type, userId);
+
+  const likes = await LikeModel.find({
+    likeable: new ObjectId(id),
+    on_model: type,
+  }).populate({ path: "user", select: "name username profilePic gender _id" });
+
+  return likes || [];
+};
+
 export const toggleLikeDb = async (userId, likeableId, type) => {
-  try {
-    let likeable;
-    if (type === "Post") {
-      likeable = await PostModel.findById(likeableId);
-    } else if (type === "Comment") {
-      likeable = await CommentModel.findById(likeableId);
-    }
+  const likeable = await findLikeable(likeableId, type, userId);
 
-    if (!likeable) {
-      throw new ErrorHandler(
-        400,
-        `No ${type.toLowerCase()} found with this ID`
-      );
-    }
+  const existingLike = await LikeModel.findOne({
+    user: userId,
+    likeable: likeableId,
+    on_model: type,
+  });
 
-    // Existing like
-    const existingLike = await LikeModel.findOne({
-      user: userId,
-      likeable: likeableId,
+  if (existingLike) {
+    await LikeModel.findByIdAndDelete(existingLike._id);
+    const index = likeable.likes.indexOf(existingLike._id);
+    if (index !== -1) {
+      likeable.likes.splice(index, 1);
+      await likeable.save();
+    }
+    return { message: "Like removed" };
+  } else {
+    const newLike = new LikeModel({
+      user: new ObjectId(userId),
+      likeable: new ObjectId(likeableId),
       on_model: type,
     });
 
-    if (existingLike) {
-      await LikeModel.findByIdAndDelete(existingLike._id);
-      // Index of the like in the likeable
-      const index = likeable.likes.indexOf(existingLike._id);
-      if (index !== -1) {
-        // Removing like from the post or comment array of likes
-        likeable.likes.splice(index, 1);
-        await likeable.save();
-      }
-      return { message: "Like removed" };
-    } else {
-      const newLike = new LikeModel({
-        user: new ObjectId(userId),
-        likeable: new ObjectId(likeableId),
-        on_model: type,
-      });
-
-      const liked = await newLike.save();
-      if (liked) {
-        // Add like to the post or comment array of likes
-        if (!likeable.likes) likeable.likes = [];
-        likeable.likes.push(newLike._id);
-        await likeable.save();
-        return { message: "Like added" };
-      }
+    const liked = await newLike.save();
+    if (liked) {
+      if (!likeable.likes) likeable.likes = [];
+      likeable.likes.push(newLike._id);
+      await likeable.save();
+      return { message: "Like added" };
     }
-  } catch (error) {
-    throw error;
   }
 };

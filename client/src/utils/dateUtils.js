@@ -1,7 +1,3 @@
-/**
- * Formats a date string or timestamp into a clean Instagram-style relative time string.
- * Examples: 'just now', '45s', '5m', '3h', '2d', '4w'
- */
 export function formatTimeAgo(dateString, compact = true) {
   if (!dateString) return "just now";
   const date = new Date(dateString);
@@ -33,10 +29,6 @@ export function formatTimeAgo(dateString, compact = true) {
   return compact ? `${years}y` : `${years} year${years > 1 ? "s" : ""} ago`;
 }
 
-/**
- * Formats a date into a readable full date string.
- * Example: 'August 30, 2026'
- */
 export function formatFullDate(dateString) {
   if (!dateString) return "";
   const date = new Date(dateString);

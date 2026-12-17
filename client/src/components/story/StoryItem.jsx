@@ -25,7 +25,6 @@ export function StoryItem({ storyGroup, onClick, onAddStory }) {
       className="flex flex-col items-center space-y-1.5 cursor-pointer flex-shrink-0 group"
     >
       <div className="relative">
-        {/* Avatar Ring Container */}
         <div
           className={`w-[72px] h-[72px] rounded-full p-[2.5px] transition-transform duration-200 group-hover:scale-105 ${
             hasStories
@@ -44,7 +43,6 @@ export function StoryItem({ storyGroup, onClick, onAddStory }) {
           />
         </div>
 
-        {/* Plus Badge for Self */}
         {isSelf && (
           <div
             onClick={(e) => {

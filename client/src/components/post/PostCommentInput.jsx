@@ -15,7 +15,6 @@ export function PostCommentInput({
 }) {
   return (
     <div className="space-y-1.5">
-      {/* Replying banner */}
       {replyingTo && (
         <div className="flex items-center justify-between text-xs bg-blue-50/80 border border-blue-100 px-3 py-1.5 rounded-lg text-gray-700 animate-in fade-in duration-150">
           <span className="truncate">
@@ -35,7 +34,6 @@ export function PostCommentInput({
         </div>
       )}
 
-      {/* Input row */}
       <div className={className}>
         <input
           ref={inputRef}
