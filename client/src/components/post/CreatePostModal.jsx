@@ -17,12 +17,12 @@ export function CreatePostModal({ isOpen, onClose }) {
   const { addPostLoad } = useSelector(postsSelector);
   const { signedUser } = useSelector(usersSelector);
 
-  const [step, setStep] = useState("select"); // 'select' | 'edit'
+  const [step, setStep] = useState("select");
   const [mediaFile, setMediaFile] = useState(null);
   const [mediaPreview, setMediaPreview] = useState(null);
   const [caption, setCaption] = useState("");
   const [location, setLocation] = useState("");
-  const [taggedUsers, setTaggedUsers] = useState([]); // [{ _id, username, name, profilePic, gender }]
+  const [taggedUsers, setTaggedUsers] = useState([]);
   const [tagQuery, setTagQuery] = useState("");
   const [searchResults, setSearchResults] = useState([]);
   const [isSearchingTags, setIsSearchingTags] = useState(false);
@@ -145,7 +145,7 @@ export function CreatePostModal({ isOpen, onClose }) {
       resetState();
       onClose();
     } catch {
-      // Error handled in slice
+      // The thunk already shows an error toast
     }
   };
 
@@ -154,7 +154,6 @@ export function CreatePostModal({ isOpen, onClose }) {
       className="fixed inset-0 z-[100] bg-black/65 flex items-center justify-center p-3 sm:p-4 backdrop-blur-[2px] animate-in fade-in duration-200"
       onClick={handleClose}
     >
-      {/* Top right close button */}
       <button
         onClick={handleClose}
         className="absolute top-3 right-3 sm:top-4 sm:right-4 text-white hover:text-gray-300 text-2xl sm:text-3xl focus:outline-none p-1 z-[100]"
@@ -163,7 +162,6 @@ export function CreatePostModal({ isOpen, onClose }) {
         <IoClose />
       </button>
 
-      {/* Main Modal Card */}
       <div
         className={`bg-white rounded-2xl overflow-hidden shadow-2xl flex flex-col transition-all duration-300 select-none relative ${
           step === "edit"
@@ -172,7 +170,6 @@ export function CreatePostModal({ isOpen, onClose }) {
         }`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
         <div className="h-11 px-4 border-b border-gray-200 flex items-center justify-between flex-shrink-0 bg-white">
           {step === "edit" ? (
             <button
@@ -207,9 +204,7 @@ export function CreatePostModal({ isOpen, onClose }) {
           )}
         </div>
 
-        {/* Modal Body */}
         {step === "select" ? (
-          /* Step 1: Media Dropzone */
           <div
             className={`flex-1 flex flex-col items-center justify-center p-6 sm:p-8 text-center transition ${
               isDragOver ? "bg-gray-50 border-2 border-dashed border-[#0095F6]" : ""
@@ -245,9 +240,7 @@ export function CreatePostModal({ isOpen, onClose }) {
             />
           </div>
         ) : (
-          /* Step 2: 2-Column Caption & Preview Layout */
           <div className="flex-1 flex flex-col md:flex-row overflow-hidden min-h-0">
-            {/* Left: Media Viewport */}
             <div className="w-full md:w-[58%] h-[240px] sm:h-[300px] md:h-full bg-black flex items-center justify-center relative overflow-hidden flex-shrink-0">
               {mediaFile?.type?.startsWith("video/") ? (
                 <video
@@ -264,10 +257,8 @@ export function CreatePostModal({ isOpen, onClose }) {
               )}
             </div>
 
-            {/* Right: Caption & Settings Drawer */}
             <div className="w-full md:w-[42%] bg-white flex flex-col justify-between border-t md:border-t-0 md:border-l border-gray-100 overflow-y-auto flex-1 min-h-0">
               <div>
-                {/* Author row */}
                 <div className="flex items-center space-x-2.5 p-3 sm:p-4">
                   <Avatar
                     src={signedUser?.profilePic}
@@ -281,7 +272,6 @@ export function CreatePostModal({ isOpen, onClose }) {
                   </span>
                 </div>
 
-                {/* Caption Textarea */}
                 <div className="px-4">
                   <textarea
                     value={caption}
@@ -321,7 +311,6 @@ export function CreatePostModal({ isOpen, onClose }) {
                   </div>
                 </div>
 
-                {/* Add Location */}
                 <div className="px-4 py-3 flex items-center justify-between border-b border-gray-100">
                   <input
                     type="text"
@@ -333,7 +322,6 @@ export function CreatePostModal({ isOpen, onClose }) {
                   <CiLocationOn className="text-gray-400 text-xl flex-shrink-0" />
                 </div>
 
-                {/* Tag People */}
                 <div className="px-4 py-3 border-b border-gray-100 relative">
                   <div
                     className="flex items-center justify-between cursor-pointer select-none"
@@ -345,7 +333,6 @@ export function CreatePostModal({ isOpen, onClose }) {
                     <IoPersonOutline className="text-gray-400 text-lg flex-shrink-0" />
                   </div>
 
-                  {/* Tagged users chips */}
                   {taggedUsers.length > 0 && (
                     <div className="flex flex-wrap gap-1.5 mt-2">
                       {taggedUsers.map((user) => (
@@ -376,7 +363,6 @@ export function CreatePostModal({ isOpen, onClose }) {
                     </div>
                   )}
 
-                  {/* Search Tagged Users Input & Dropdown */}
                   {showTagInput && (
                     <div className="mt-2.5 space-y-1 relative">
                       <input
@@ -436,7 +422,6 @@ export function CreatePostModal({ isOpen, onClose }) {
                 </div>
               </div>
 
-              {/* Bottom Sharing indicator if uploading */}
               {addPostLoad && (
                 <div className="p-4 bg-gray-50 flex items-center justify-center space-x-2 border-t border-gray-100">
                   <Loader2 className="w-4 h-4 animate-spin text-[#0095F6]" />
@@ -450,7 +435,6 @@ export function CreatePostModal({ isOpen, onClose }) {
         )}
       </div>
 
-      {/* Discard Post Confirmation Dialog */}
       {showDiscardConfirm && (
         <div
           className="fixed inset-0 z-60 bg-black/50 flex items-center justify-center p-4 animate-in fade-in duration-150"

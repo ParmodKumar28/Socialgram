@@ -21,7 +21,6 @@ export function ChatInputBar({
 }) {
   return (
     <>
-      {/* Media Attachment Live Preview Bar */}
       {filePreview && (
         <div
           className={`${
@@ -55,7 +54,6 @@ export function ChatInputBar({
         </div>
       )}
 
-      {/* Instagram Rounded-Pill Message Input Bar */}
       <div
         className={`${
           compact
@@ -74,7 +72,6 @@ export function ChatInputBar({
               : "px-3 sm:px-4 py-1.5 sm:py-2.5 space-x-2 sm:space-x-3 min-h-[44px]"
           } flex items-center focus-within:border-gray-400 transition`}
         >
-          {/* Emoji Picker Button */}
           <button
             type="button"
             data-emoji-trigger="true"
@@ -91,7 +88,6 @@ export function ChatInputBar({
             <BsEmojiSmile />
           </button>
 
-          {/* Message Text Input */}
           <input
             ref={messageInputRef}
             type="text"
@@ -103,7 +99,6 @@ export function ChatInputBar({
             } text-gray-900 outline-none placeholder-gray-500`}
           />
 
-          {/* Media File Attachment Hidden Input */}
           <input
             ref={fileInputRef}
             type="file"
@@ -113,7 +108,6 @@ export function ChatInputBar({
           />
 
           {messageText.trim() || selectedFile ? (
-            /* Send Button */
             <button
               type="submit"
               disabled={sendingMessage}
@@ -124,7 +118,6 @@ export function ChatInputBar({
               {sendingMessage ? "..." : "Send"}
             </button>
           ) : (
-            /* Photo & Instant Heart Buttons when empty */
             <div
               className={`flex items-center ${
                 compact ? "space-x-2" : "space-x-3"
@@ -155,7 +148,6 @@ export function ChatInputBar({
             </div>
           )}
 
-          {/* Emoji Drawer */}
           <EmojiDrawer
             isOpen={showEmoji}
             onClose={() => setShowEmoji?.(false)}

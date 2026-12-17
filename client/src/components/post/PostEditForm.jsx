@@ -97,7 +97,6 @@ export function PostEditForm({
         </div>
       </div>
 
-      {/* Tag / Untag People in Edit */}
       <div className="pt-2 border-t border-gray-200/80">
         <div
           className="flex items-center justify-between cursor-pointer select-none py-1"
@@ -114,7 +113,6 @@ export function PostEditForm({
           <IoPersonOutline className="text-gray-500 text-sm" />
         </div>
 
-        {/* Tagged users chips */}
         {editedTags.length > 0 && (
           <div className="flex flex-wrap gap-1.5 my-1.5">
             {editedTags.map((tagUser) => {
@@ -142,7 +140,6 @@ export function PostEditForm({
           </div>
         )}
 
-        {/* Search user to tag input & dropdown */}
         {showEditTagInput && (
           <div className="mt-1.5 relative">
             <input

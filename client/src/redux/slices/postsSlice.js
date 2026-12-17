@@ -27,7 +27,6 @@ export const fetchUserPostsAsync = createAsyncThunk(
       }
       return [];
     } catch {
-      // Don't show toast if user has no posts
       return [];
     }
   }

@@ -51,14 +51,12 @@ export function UserPostList({ posts = [] }) {
                 />
               )}
 
-              {/* Video Badge on Top Right */}
               {isVideo && (
                 <div className="absolute top-2.5 right-2.5 text-white drop-shadow-md z-10">
                   <IoFilmOutline className="text-lg" />
                 </div>
               )}
 
-              {/* Hover Overlay with Likes and Comments Count */}
               <div className="absolute inset-0 bg-black/35 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center space-x-6 text-white font-bold text-sm sm:text-base pointer-events-none z-20">
                 <div className="flex items-center space-x-1.5">
                   <FaHeart className="text-white text-lg" />
@@ -74,7 +72,6 @@ export function UserPostList({ posts = [] }) {
         })}
       </div>
 
-      {/* Post Modal on Click */}
       {selectedPost && (
         <PostDetailsModal
           isOpen={true}

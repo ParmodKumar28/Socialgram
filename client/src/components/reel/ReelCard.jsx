@@ -343,12 +343,9 @@ export function ReelCard({
 
   return (
     <div className="relative flex items-center justify-center h-full w-full">
-      {/* Centered Reel Unit: Video is dead-center on screen */}
       <div className="relative flex items-end justify-center w-full h-full md:w-auto md:h-auto">
-        {/* Desktop Left Side Author & Details Column (Anchored to Left of Video with Bottom Margin) */}
         <div className="hidden md:flex flex-col justify-end w-[255px] lg:w-[285px] absolute right-[calc(100%+16px)] bottom-4 z-20">
         <div className="bg-white/95 backdrop-blur-md rounded-2xl p-4 border border-gray-200/90 shadow-sm flex flex-col space-y-3">
-          {/* Author info header */}
           <div className="flex items-center justify-between space-x-2">
             <div className="flex items-center space-x-2.5 min-w-0">
               {authorHasStories ? (
@@ -413,7 +410,6 @@ export function ReelCard({
             )}
           </div>
 
-          {/* Caption */}
           {reel.caption && (
             <div className="pt-1">
               <p
@@ -435,7 +431,6 @@ export function ReelCard({
             </div>
           )}
 
-          {/* Audio info */}
           <div className="flex items-center space-x-2 text-gray-500 text-xs pt-1 border-t border-gray-100">
             <IoMusicalNotes className="text-sm text-gray-600 flex-shrink-0" />
             <span className="truncate">
@@ -445,12 +440,10 @@ export function ReelCard({
         </div>
       </div>
 
-      {/* Reel Video Container */}
       <div
         ref={cardRef}
         className="relative w-full h-[100dvh] md:w-[485px] lg:w-[510px] md:h-[95vh] md:max-h-[920px] bg-black rounded-none md:rounded-2xl overflow-hidden select-none flex items-center justify-center border-none md:border md:border-gray-200/80 shadow-none md:shadow-2xl flex-shrink-0"
       >
-        {/* Video click / tap area */}
         <div
           className="relative w-full h-full flex items-center justify-center bg-black cursor-pointer"
           onClick={handleVideoClick}
@@ -466,7 +459,6 @@ export function ReelCard({
             onTimeUpdate={handleTimeUpdate}
           />
 
-          {/* Play / Pause indicator */}
           {!isPlaying && (
             <div
               onClick={handleVideoClick}
@@ -478,14 +470,12 @@ export function ReelCard({
             </div>
           )}
 
-          {/* Double-tap heart pop animation */}
           {showHeartPop && (
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-30">
               <FaHeart className="text-[#FF3040] text-9xl drop-shadow-[0_4px_16px_rgba(0,0,0,0.6)] animate-ping [animation-duration:650ms]" />
             </div>
           )}
 
-          {/* Sound Mute/Unmute Floating Button */}
           <button
             type="button"
             onClick={(e) => {
@@ -503,7 +493,6 @@ export function ReelCard({
             )}
           </button>
 
-          {/* Scrub Progress Bar */}
           <div className="absolute bottom-12 md:bottom-0 inset-x-0 h-1 bg-white/20 z-30">
             <div
               className="h-full bg-white transition-all duration-75"
@@ -512,7 +501,6 @@ export function ReelCard({
           </div>
         </div>
 
-        {/* Mobile Right-Side Vertical Action Bar */}
         <div className="md:hidden">
           <ReelActions
             isLiked={isLiked}
@@ -529,9 +517,7 @@ export function ReelCard({
           />
         </div>
 
-        {/* Bottom Left Author & Caption Overlay - Mobile Only */}
         <div className="md:hidden absolute inset-x-0 bottom-0 pt-28 pb-16 pl-3.5 sm:pl-4 pr-16 bg-gradient-to-t from-black/95 via-black/50 to-transparent z-10 text-white flex flex-col space-y-2 pointer-events-none">
-          {/* Author info */}
           <div className="flex items-center space-x-2.5 pointer-events-auto">
             {authorHasStories ? (
               <div
@@ -587,7 +573,6 @@ export function ReelCard({
             )}
           </div>
 
-          {/* Caption */}
           {reel.caption && (
             <div className="pointer-events-auto">
               <p
@@ -609,7 +594,6 @@ export function ReelCard({
             </div>
           )}
 
-          {/* Audio pill */}
           <div className="flex items-center space-x-2 text-white/80 text-[11px] pointer-events-auto pt-0.5">
             <IoMusicalNotes className="text-xs flex-shrink-0" />
             <span className="truncate max-w-[200px]">
@@ -618,7 +602,6 @@ export function ReelCard({
           </div>
         </div>
 
-        {/* Reel Comments Drawer */}
         <ReelCommentsDrawer
           isOpen={showComments}
           onClose={() => setShowComments(false)}
@@ -637,7 +620,6 @@ export function ReelCard({
         />
       </div>
 
-      {/* Desktop Side Action Column (Anchored to Right of Video with Bottom Margin) */}
       <div className="hidden md:flex flex-col items-center space-y-4 absolute left-[calc(100%+16px)] bottom-4 text-gray-800 flex-shrink-0 z-20">
         <div className="flex flex-col items-center">
           <button
@@ -711,15 +693,12 @@ export function ReelCard({
         </div>
       </div>
 
-      {/* End of Centered Reel Unit */}
       </div>
 
-      {/* Like List Modal */}
       {showLikes && (
         <LikeList likes={likeList} onClose={() => setShowLikes(false)} />
       )}
 
-      {/* Share Post Modal */}
       <SharePostModal
         post={reel}
         isOpen={showShareModal}

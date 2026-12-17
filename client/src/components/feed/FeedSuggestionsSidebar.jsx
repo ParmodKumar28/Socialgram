@@ -17,7 +17,6 @@ export function FeedSuggestionsSidebar() {
         const response = await userService.getSuggestedUsers();
         if (response?.data?.users) {
           setSuggestions(response.data.users);
-          // Check following status
           const initialFollowing = {};
           response.data.users.forEach((user) => {
             if (user.followers && currentUser?._id) {
@@ -50,7 +49,6 @@ export function FeedSuggestionsSidebar() {
 
   return (
     <aside className="w-[340px] hidden lg:block pt-5 select-none">
-      {/* Current User Profile Row */}
       {currentUser && (
         <div className="flex items-center justify-between mb-6">
           <Link
@@ -82,7 +80,6 @@ export function FeedSuggestionsSidebar() {
         </div>
       )}
 
-      {/* Suggestions Header */}
       {suggestions.length > 0 && (
         <div className="flex justify-between items-center mb-4">
           <span className="font-semibold text-gray-500 text-sm">Suggested for you</span>
@@ -95,7 +92,6 @@ export function FeedSuggestionsSidebar() {
         </div>
       )}
 
-      {/* Suggestions List */}
       <div className="space-y-4 mb-7">
         {suggestions.map((item) => {
           const isFollowing = !!followingMap[item._id];
@@ -136,7 +132,6 @@ export function FeedSuggestionsSidebar() {
         })}
       </div>
 
-      {/* Footer & Educational Disclaimer */}
       <footer className="pt-3 border-t border-gray-100">
         <p className="text-[11px] text-gray-400 font-medium">
           © 2026 SOCIALGRAM BY PARMOD KUMAR

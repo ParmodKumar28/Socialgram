@@ -97,7 +97,6 @@ export function InstagramVideoPlayer({
         preload="metadata"
       />
 
-      {/* Centered Instagram Play / Pause Pop Badge */}
       {showPlayStateBadge && (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20 animate-in fade-in zoom-in-75 duration-200">
           <div className="w-16 h-16 rounded-full bg-black/60 backdrop-blur-sm flex items-center justify-center text-white">
@@ -110,7 +109,6 @@ export function InstagramVideoPlayer({
         </div>
       )}
 
-      {/* Bottom Right Instagram Mute Button */}
       <button
         onClick={toggleMute}
         className="absolute bottom-3 right-3 w-8 h-8 rounded-full bg-black/65 hover:bg-black/80 backdrop-blur-sm text-white flex items-center justify-center z-20 transition focus:outline-none shadow-md"

@@ -9,7 +9,7 @@ export function EmojiDrawer({
   isOpen,
   onClose,
   onEmojiSelect,
-  position = "top", // "top" | "bottom" | "top-right" | "top-left" | "bottom-right" | "bottom-left"
+  position = "top",
   width = 320,
   height = 360,
   className = "",
@@ -21,12 +21,10 @@ export function EmojiDrawer({
     if (!isOpen) return;
 
     const handleClickOutside = (event) => {
-      // If clicking inside the emoji drawer, don't close
       if (containerRef.current && containerRef.current.contains(event.target)) {
         return;
       }
 
-      // If clicking on an emoji toggle trigger button, let the button's own toggle handler handle it
       if (
         event.target.closest?.("[data-emoji-trigger='true']") ||
         event.target.closest?.("button[title*='emoji' i]") ||
@@ -57,7 +55,6 @@ export function EmojiDrawer({
 
   if (!isOpen) return null;
 
-  // Responsive position classes with mobile edge containment
   const positionClasses = {
     top: "bottom-full mb-2 left-0 sm:left-0",
     "top-right": "bottom-full mb-2 right-0 max-sm:left-0 max-sm:right-auto sm:right-0",

@@ -52,11 +52,9 @@ export function StoryViewerModal({
   const progressIntervalRef = useRef(null);
   const videoRef = useRef(null);
 
-  // Sync initial user index when opened
   useEffect(() => {
     if (isOpen) {
       setUserIndex(initialUserIndex);
-      // Start from first unviewed story if not self
       const group = storyGroups[initialUserIndex];
       if (group && !group.isSelf) {
         const firstUnviewedIdx = group.stories.findIndex((s) => !s.isViewedByMe);
@@ -69,14 +67,12 @@ export function StoryViewerModal({
     }
   }, [isOpen, initialUserIndex, storyGroups]);
 
-  // Sync like state for active story
   useEffect(() => {
     if (currentStory) {
       setHasLiked(Boolean(currentStory.isLikedByMe));
     }
   }, [currentStory]);
 
-  // Mark story as viewed
   useEffect(() => {
     if (currentStory && !isSelf && !currentStory.isViewedByMe) {
       dispatch(markStoryViewedAsync(currentStory._id));
@@ -90,12 +86,10 @@ export function StoryViewerModal({
     if (storyIndex < currentStories.length - 1) {
       setStoryIndex((prev) => prev + 1);
     } else {
-      // Advance to next user group if available
       if (userIndex < storyGroups.length - 1) {
         setUserIndex((prev) => prev + 1);
         setStoryIndex(0);
       } else {
-        // End of all stories
         onClose();
       }
     }
@@ -108,7 +102,6 @@ export function StoryViewerModal({
     if (storyIndex > 0) {
       setStoryIndex((prev) => prev - 1);
     } else {
-      // Go to previous user group if available
       if (userIndex > 0) {
         const prevGroup = storyGroups[userIndex - 1];
         setUserIndex((prev) => prev - 1);
@@ -117,7 +110,6 @@ export function StoryViewerModal({
     }
   }, [storyIndex, userIndex, storyGroups]);
 
-  // Progress Bar timer
   useEffect(() => {
     if (!isOpen || !currentStory || isPaused || showViewers) {
       if (progressIntervalRef.current) clearInterval(progressIntervalRef.current);
@@ -144,7 +136,6 @@ export function StoryViewerModal({
     };
   }, [isOpen, currentStory, isPaused, showViewers, handleNextStory]);
 
-  // Keyboard navigation
   useEffect(() => {
     if (!isOpen) return;
 
@@ -158,7 +149,6 @@ export function StoryViewerModal({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, handleNextStory, handlePrevStory, onClose]);
 
-  // Sync video play/pause with isPaused and showViewers
   useEffect(() => {
     if (videoRef.current) {
       if (isPaused || showViewers) {
@@ -216,7 +206,6 @@ export function StoryViewerModal({
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 backdrop-blur-md select-none animate-in fade-in duration-200">
-      {/* Previous User Navigation Arrow */}
       {userIndex > 0 && (
         <button
           type="button"
@@ -228,7 +217,6 @@ export function StoryViewerModal({
         </button>
       )}
 
-      {/* Main Story Stage Container */}
       <div
         className="relative w-full h-[100dvh] sm:h-[92vh] sm:max-h-[92vh] max-w-[430px] sm:aspect-[9/16] bg-black sm:rounded-2xl overflow-hidden shadow-2xl flex flex-col justify-between"
         onMouseDown={() => setIsPaused(true)}
@@ -236,7 +224,6 @@ export function StoryViewerModal({
         onTouchStart={() => setIsPaused(true)}
         onTouchEnd={() => setIsPaused(false)}
       >
-        {/* Story Media Background */}
         <div className="absolute inset-0 bg-black flex items-center justify-center">
           {currentStory.mediaType === "video" ? (
             <video
@@ -257,7 +244,6 @@ export function StoryViewerModal({
           )}
         </div>
 
-        {/* Left / Right Interactive Tap Zones */}
         <div className="absolute inset-0 z-20 flex">
           <div
             className="w-[35%] h-full cursor-pointer"
@@ -275,9 +261,7 @@ export function StoryViewerModal({
           />
         </div>
 
-        {/* Top Header & Progress Bars */}
         <div className="relative z-30 pt-3 px-3 pb-6 bg-gradient-to-b from-black/80 via-black/40 to-transparent">
-          {/* Segmented Progress Bars */}
           <div className="flex items-center space-x-1.5 mb-3">
             {currentStories.map((_, idx) => {
               let segmentProgress = 0;
@@ -298,7 +282,6 @@ export function StoryViewerModal({
             })}
           </div>
 
-          {/* User Info Bar */}
           <div className="flex items-center justify-between text-white">
             <div className="flex items-center space-x-2.5">
               <Avatar
@@ -319,7 +302,6 @@ export function StoryViewerModal({
             </div>
 
             <div className="flex items-center space-x-2">
-              {/* Author Actions: Delete */}
               {isSelf && (
                 <button
                   type="button"
@@ -334,7 +316,6 @@ export function StoryViewerModal({
                 </button>
               )}
 
-              {/* Close Button */}
               <button
                 type="button"
                 onClick={(e) => {
@@ -350,17 +331,14 @@ export function StoryViewerModal({
           </div>
         </div>
 
-        {/* Caption Overlay (if exists) */}
         {currentStory.caption && (
           <div className="relative z-30 px-4 py-2 mx-auto max-w-[90%] bg-black/60 backdrop-blur-md rounded-2xl text-center text-white text-xs mb-2">
             {currentStory.caption}
           </div>
         )}
 
-        {/* Bottom Interaction Area */}
         <div className="relative z-30 px-3.5 sm:px-4 pb-6 sm:pb-4 pt-6 bg-gradient-to-t from-black/90 via-black/50 to-transparent flex-shrink-0">
           {isSelf ? (
-            /* Author View: Viewers Count & Drawer Toggle */
             <div>
               <button
                 type="button"
@@ -375,7 +353,6 @@ export function StoryViewerModal({
               </button>
             </div>
           ) : (
-            /* Viewer View: Reply & Heart Reaction */
             <div className="flex items-center space-x-3">
               <form
                 onSubmit={(e) => {
@@ -426,7 +403,6 @@ export function StoryViewerModal({
           )}
         </div>
 
-        {/* Viewers Drawer (When author clicks views) */}
         {showViewers && isSelf && (
           <div
             className="absolute inset-x-0 bottom-0 max-h-[60%] bg-black/90 backdrop-blur-xl border-t border-white/20 rounded-t-2xl z-40 p-4 flex flex-col animate-in slide-in-from-bottom duration-200"
@@ -488,7 +464,6 @@ export function StoryViewerModal({
         )}
       </div>
 
-      {/* Next User Navigation Arrow */}
       {userIndex < storyGroups.length - 1 && (
         <button
           type="button"

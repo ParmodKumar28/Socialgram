@@ -89,7 +89,6 @@ export function CreateStoryModal({ isOpen, onClose }) {
         className="relative bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
           <div className="flex items-center space-x-2">
             <div className="w-2.5 h-2.5 rounded-full bg-gradient-to-tr from-[#FD1D1D] to-[#F56040]" />
@@ -104,10 +103,8 @@ export function CreateStoryModal({ isOpen, onClose }) {
           </button>
         </div>
 
-        {/* Content Area */}
         <div className="p-4 overflow-y-auto flex-1 flex flex-col items-center">
           {!previewUrl ? (
-            /* Upload Dropzone */
             <div
               onClick={() => fileInputRef.current?.click()}
               className="w-full aspect-[9/14] max-w-[280px] border-2 border-dashed border-gray-300 hover:border-[#E1306C] rounded-2xl flex flex-col items-center justify-center p-6 text-center cursor-pointer transition group bg-gray-50/50 hover:bg-pink-50/30"
@@ -139,7 +136,6 @@ export function CreateStoryModal({ isOpen, onClose }) {
               </button>
             </div>
           ) : (
-            /* Preview Area */
             <div className="w-full flex flex-col items-center space-y-4">
               <div className="relative w-full aspect-[9/14] max-w-[280px] bg-black rounded-2xl overflow-hidden shadow-lg border border-gray-100 flex items-center justify-center">
                 {mediaType === "video" ? (
@@ -159,7 +155,6 @@ export function CreateStoryModal({ isOpen, onClose }) {
                   />
                 )}
 
-                {/* User Header overlay on preview */}
                 <div className="absolute top-3 left-3 flex items-center space-x-2 bg-black/40 backdrop-blur-md px-2.5 py-1 rounded-full text-white text-xs">
                   <Avatar
                     src={signedUser?.profilePic}
@@ -171,7 +166,6 @@ export function CreateStoryModal({ isOpen, onClose }) {
                   <span className="font-semibold">{signedUser?.username}</span>
                 </div>
 
-                {/* Change media button */}
                 <button
                   type="button"
                   onClick={handleReset}
@@ -182,7 +176,6 @@ export function CreateStoryModal({ isOpen, onClose }) {
                 </button>
               </div>
 
-              {/* Caption Input */}
               <div className="w-full max-w-[280px]">
                 <input
                   type="text"
@@ -197,7 +190,6 @@ export function CreateStoryModal({ isOpen, onClose }) {
           )}
         </div>
 
-        {/* Footer */}
         <div className="px-4 py-3 border-t border-gray-100 flex items-center justify-between bg-gray-50/50">
           <button
             type="button"

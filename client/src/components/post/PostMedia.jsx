@@ -39,14 +39,12 @@ export function PostMedia({
         />
       )}
 
-      {/* Double tap heart animation */}
       {showHeart && (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-30">
           <FaHeart className="text-[#FF3040] text-9xl drop-shadow-[0_0_35px_rgba(255,48,64,0.75)] animate-insta-heart-pop" />
         </div>
       )}
 
-      {/* Tagged users overlay button & pills */}
       {tags && tags.length > 0 && (
         <div className="absolute bottom-3 left-3 z-20">
           <button
@@ -61,7 +59,6 @@ export function PostMedia({
             <IoPersonCircle className="text-xl" />
           </button>
 
-          {/* Tag Pills Overlay */}
           {showTags && (
             <div className="flex flex-wrap gap-1.5 mt-2 max-w-xs animate-in fade-in zoom-in-95 duration-150">
               {tags.map((tagUser) => {

@@ -73,7 +73,6 @@ export function FollowersPage() {
   return (
     <div className="min-h-screen py-4 px-2">
       <div className="max-w-2xl mx-auto">
-        {/* Header */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 mb-4 p-4">
           <div className="flex items-center mb-3">
             <Link to={`/profile/${userId}`} className="mr-3">
@@ -98,7 +97,6 @@ export function FollowersPage() {
           </div>
         </div>
 
-        {/* List */}
         <div>
           {followers.length === 0 ? (
             <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-12 text-center">

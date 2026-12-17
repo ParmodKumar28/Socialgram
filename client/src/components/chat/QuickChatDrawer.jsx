@@ -30,7 +30,6 @@ import {
 import { useSocket } from "../../context/SocketContext";
 import { formatTimeAgo } from "../../utils";
 
-// Mobile Draggable Floating Action Button Component
 function MobileDraggableChatFAB({ totalUnreadCount, onOpen }) {
   const [position, setPosition] = useState(() => {
     const initialX = typeof window !== "undefined" ? window.innerWidth - 64 : 300;
@@ -155,11 +154,8 @@ export function QuickChatDrawer() {
     sendTyping,
     sendStopTyping,
     sendMarkSeen,
-    joinConversation,
-    leaveConversation,
   } = useSocket();
 
-  // Total unread count across conversations
   const totalUnreadCount = conversations.reduce(
     (acc, conv) => acc + (conv.unreadCount || 0),
     0
@@ -175,7 +171,6 @@ export function QuickChatDrawer() {
   const participantName =
     participant?.username || participant?.name || "User";
 
-  // Fetch conversations on mount & when expanded
   useEffect(() => {
     dispatch(fetchConversationsAsync());
   }, [dispatch]);
@@ -186,7 +181,6 @@ export function QuickChatDrawer() {
     }
   }, [isExpanded, dispatch]);
 
-  // Synchronize active conversation with Redux so socket messages, seen status, and toasts work correctly
   useEffect(() => {
     if (isExpanded && selectedChat?._id) {
       dispatch(setActiveConversation(selectedChat));
@@ -195,10 +189,8 @@ export function QuickChatDrawer() {
     }
   }, [isExpanded, selectedChat, dispatch]);
 
-  // Load messages and join room when selectedChat changes
   useEffect(() => {
     if (selectedChat?._id && isExpanded) {
-      joinConversation(selectedChat._id);
       dispatch(fetchMessagesAsync(selectedChat._id));
       dispatch(markSeenAsync(selectedChat._id));
 
@@ -206,14 +198,9 @@ export function QuickChatDrawer() {
       if (recipientId) {
         sendMarkSeen({ conversationId: selectedChat._id, recipientId });
       }
-
-      return () => {
-        leaveConversation(selectedChat._id);
-      };
     }
-  }, [selectedChat?._id, isExpanded, participant?._id, participant?.id, dispatch, joinConversation, leaveConversation, sendMarkSeen]);
+  }, [selectedChat?._id, isExpanded, participant?._id, participant?.id, dispatch, sendMarkSeen]);
 
-  // Automatically mark incoming messages as seen in real-time when chat is open and active
   useEffect(() => {
     if (!isExpanded || !selectedChat?._id || messages.length === 0) return;
 
@@ -223,7 +210,6 @@ export function QuickChatDrawer() {
     const senderId = (lastMsg.sender?._id || lastMsg.sender)?.toString();
     const myId = currentUserId?.toString();
 
-    // If the latest message is from the conversation partner and not yet marked seen
     if (senderId && senderId !== myId && !lastMsg.seen) {
       dispatch(markSeenAsync(selectedChat._id));
       const recipientId = participant?._id || participant?.id || senderId;
@@ -258,7 +244,6 @@ export function QuickChatDrawer() {
     }
   }, []);
 
-  // Smart scroll effect: only scroll down when opening new chat or when a new message arrives and user is near bottom
   useEffect(() => {
     if (!selectedChat?._id) {
       prevChatIdRef.current = null;
@@ -280,7 +265,6 @@ export function QuickChatDrawer() {
     prevMessagesLengthRef.current = messages.length;
   }, [messages, selectedChat?._id, scrollToBottom]);
 
-  // File selection
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -295,7 +279,6 @@ export function QuickChatDrawer() {
     setFilePreview(null);
   };
 
-  // Text input with typing indicator
   const handleInputChange = (e) => {
     const text = e.target.value;
     setMessageText(text);
@@ -318,7 +301,6 @@ export function QuickChatDrawer() {
     }
   };
 
-  // Send message
   const handleSendMessage = async (textToSend = null) => {
     const text = textToSend !== null ? textToSend : messageText.trim();
     if ((!text && !selectedFile) || sendingMessage) return;
@@ -401,20 +383,13 @@ export function QuickChatDrawer() {
 
   return (
     <>
-      {/* ========================================================
-          COLLAPSED STATE: 
-          1. Mobile: Floating Circular FAB above bottom footer
-          2. Desktop: Floating Chip / Pill Widget
-         ======================================================== */}
       {!isExpanded && (
         <>
-          {/* Mobile Draggable Floating Action Button */}
           <MobileDraggableChatFAB
             totalUnreadCount={totalUnreadCount}
             onOpen={() => setIsExpanded(true)}
           />
 
-          {/* Desktop Floating Pill Widget */}
           <div
             onClick={() => setIsExpanded(true)}
             className="hidden md:flex fixed bottom-5 right-6 sm:right-8 z-40 bg-white/95 backdrop-blur-md border border-gray-200/90 hover:border-gray-400 shadow-[0_4px_24px_rgba(0,0,0,0.12)] hover:shadow-[0_8px_30px_rgba(0,0,0,0.18)] rounded-full px-4 py-2.5 items-center space-x-3 cursor-pointer transition-all duration-200 select-none group active:scale-95"
@@ -451,22 +426,16 @@ export function QuickChatDrawer() {
         </>
       )}
 
-      {/* ========================================================
-          EXPANDED STATE: Floating Messenger Dock
-         ======================================================== */}
       {isExpanded && (
         <>
-          {/* Mobile Backdrop Overlay */}
           <div
             onClick={() => setIsExpanded(false)}
             className="md:hidden fixed inset-0 bg-black/40 z-[55] backdrop-blur-[1px] animate-in fade-in duration-150"
           />
 
           <div className="flex fixed bottom-0 right-0 sm:right-10 z-[60] w-full sm:w-[380px] h-[85vh] sm:h-[520px] max-h-[85vh] bg-white rounded-t-2xl shadow-[0_-8px_32px_rgba(0,0,0,0.18)] border border-gray-300 flex-col overflow-hidden animate-in slide-in-from-bottom duration-200 select-none">
-            {/* VIEW 1: Active Chat Inside Dock */}
             {selectedChat ? (
               <div className="flex flex-col flex-1 h-full overflow-hidden bg-white">
-                {/* Header */}
                 <div className="flex items-center justify-between px-3.5 py-3 border-b border-gray-200 bg-white">
                   <div className="flex items-center space-x-2.5 min-w-0">
                     <button
@@ -545,7 +514,6 @@ export function QuickChatDrawer() {
                   </div>
                 </div>
 
-                {/* Messages Stream Component */}
                 <ChatMessagesList
                   messages={messages}
                   currentUserId={currentUserId}
@@ -562,7 +530,6 @@ export function QuickChatDrawer() {
                   emptyText="No messages yet. Say hello!"
                 />
 
-                {/* Message Input Pill Form */}
                 <ChatInputBar
                   messageText={messageText}
                   setMessageText={setMessageText}
@@ -582,9 +549,7 @@ export function QuickChatDrawer() {
                 />
               </div>
             ) : (
-              /* VIEW 2: Conversation List View Inside Dock */
               <div className="flex flex-col flex-1 h-full overflow-hidden bg-white">
-                {/* Header */}
                 <div className="flex items-center justify-between px-4 py-3 bg-white border-b border-gray-200">
                   <div className="flex items-center space-x-1.5 cursor-pointer">
                     <h3 className="text-sm font-bold text-gray-900 truncate">
@@ -624,7 +589,6 @@ export function QuickChatDrawer() {
                   </div>
                 </div>
 
-                {/* Search Bar */}
                 <div className="px-3.5 py-2.5 border-b border-gray-100">
                   <div className="flex items-center bg-[#EFEFEF] rounded-xl px-3 py-1.5 text-gray-500">
                     <IoSearchOutline className="flex-shrink-0 mr-2 text-sm" />
@@ -647,7 +611,6 @@ export function QuickChatDrawer() {
                   </div>
                 </div>
 
-                {/* Conversations Feed */}
                 <div className="flex-1 overflow-y-auto divide-y divide-gray-50 scrollbar-none">
                   {loadingConversations && conversations.length === 0 ? (
                     <div className="py-12 text-xs text-center text-gray-400">
@@ -686,7 +649,6 @@ export function QuickChatDrawer() {
                           className="flex items-center justify-between px-3.5 py-3 hover:bg-[#FAFAFA] transition cursor-pointer"
                         >
                           <div className="flex items-center flex-1 min-w-0 space-x-3">
-                            {/* Avatar with Online Green Dot */}
                             <div className="relative flex-shrink-0 w-12 h-12">
                               <div className="w-full h-full overflow-hidden rounded-full">
                                 <Avatar
@@ -755,7 +717,6 @@ export function QuickChatDrawer() {
               </div>
             )}
 
-            {/* New Chat Modal */}
             {showNewChat && (
               <NewChatModal
                 onClose={() => setShowNewChat(false)}
@@ -766,7 +727,6 @@ export function QuickChatDrawer() {
         </>
       )}
 
-      {/* Story Viewer Modal */}
       {activeStoryGroup && (
         <StoryViewerModal
           storyGroups={[activeStoryGroup]}

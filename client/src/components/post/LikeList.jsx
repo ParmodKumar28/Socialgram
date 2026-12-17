@@ -19,7 +19,6 @@ export function LikeList({ likes = [], likeList = [], onClose }) {
   const [loadingMap, setLoadingMap] = useState({});
   const [followedUserIds, setFollowedUserIds] = useState(new Set());
 
-  // Ensure current user's following list is fresh
   useEffect(() => {
     const effectiveUserId = currentUserId || signedUser?._id;
     if (effectiveUserId) {
@@ -27,7 +26,6 @@ export function LikeList({ likes = [], likeList = [], onClose }) {
     }
   }, [dispatch, currentUserId, signedUser?._id]);
 
-  // Synchronize followed user IDs accurately
   useEffect(() => {
     const ids = new Set();
     if (Array.isArray(following)) {
@@ -75,7 +73,6 @@ export function LikeList({ likes = [], likeList = [], onClose }) {
     const targetStr = targetUserId.toString();
     const wasFollowing = followedUserIds.has(targetStr);
 
-    // Instant optimistic toggle
     setFollowedUserIds((prev) => {
       const next = new Set(prev);
       if (wasFollowing) {
@@ -100,7 +97,6 @@ export function LikeList({ likes = [], likeList = [], onClose }) {
       }
     } catch (error) {
       console.error("Failed to toggle follow:", error);
-      // Revert on error
       setFollowedUserIds((prev) => {
         const next = new Set(prev);
         if (wasFollowing) {
@@ -124,9 +120,8 @@ export function LikeList({ likes = [], likeList = [], onClose }) {
         className="relative bg-white rounded-2xl shadow-2xl border border-gray-100 w-full max-w-[420px] max-h-[80vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-150"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
         <div className="flex justify-between items-center px-4 py-3.5 border-b border-gray-100">
-          <div className="w-6" /> {/* spacer for centered title */}
+          <div className="w-6" />
           <h3 className="text-base font-semibold text-gray-900">Likes</h3>
           <button
             onClick={onClose}
@@ -137,7 +132,6 @@ export function LikeList({ likes = [], likeList = [], onClose }) {
           </button>
         </div>
 
-        {/* Search Bar (if more than 5 likes) */}
         {rawList.length > 5 && (
           <div className="p-3 border-b border-gray-100">
             <input
@@ -150,7 +144,6 @@ export function LikeList({ likes = [], likeList = [], onClose }) {
           </div>
         )}
 
-        {/* Users List */}
         <div className="flex-1 overflow-y-auto p-2 space-y-1 divide-y divide-gray-50 max-h-[60vh]">
           {filteredLikes && filteredLikes.length > 0 ? (
             filteredLikes.map((likeItem, index) => {

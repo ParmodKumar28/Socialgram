@@ -353,7 +353,6 @@ export function PostCard({ post }) {
 
   return (
     <div className="bg-white border border-gray-200 rounded-xl overflow-hidden mb-4 transition duration-200">
-      {/* Header */}
       <div className="flex items-center justify-between p-3">
         <div className="flex items-center space-x-3">
           {authorHasStories ? (
@@ -420,7 +419,6 @@ export function PostCard({ post }) {
         />
       )}
 
-      {/* Media Section */}
       <PostMedia
         media={currentPost?.media}
         mediaType={currentPost?.mediaType}
@@ -432,7 +430,6 @@ export function PostCard({ post }) {
         onDoubleTap={handleDoubleTap}
       />
 
-      {/* Action Buttons Bar */}
       <PostActions
         isLiked={isLiked}
         likesCount={likeList.length}
@@ -445,7 +442,6 @@ export function PostCard({ post }) {
         onToggleSave={handleToggleSave}
       />
 
-      {/* Caption & Comments Section */}
       <div className="px-4 pt-1.5 pb-3.5 space-y-2 text-sm text-gray-900">
         {isEditing ? (
           <PostEditForm
@@ -512,7 +508,6 @@ export function PostCard({ post }) {
           </div>
         )}
 
-        {/* Comment input bar */}
         <PostCommentInput
           commentText={commentText}
           setCommentText={setCommentText}

@@ -72,8 +72,6 @@ export function DirectMessagesPage() {
     sendTyping,
     sendStopTyping,
     sendMarkSeen,
-    joinConversation,
-    leaveConversation,
   } = useSocket();
 
   const typingTimeoutRef = useRef(null);
@@ -88,12 +86,10 @@ export function DirectMessagesPage() {
   const activeUsername =
     activeParticipant?.username || activeParticipant?.name || "User";
 
-  // Load user conversations on mount
   useEffect(() => {
     dispatch(fetchConversationsAsync());
   }, [dispatch]);
 
-  // Handle chatId / targetUserId routing changes
   useEffect(() => {
     if (chatId && chatId !== "inbox") {
       const existing = conversations.find((c) => c._id === chatId);
@@ -121,12 +117,10 @@ export function DirectMessagesPage() {
         }
       });
     } else {
-      // Direct /messages route with no active chat selected
       dispatch(setActiveConversation(null));
     }
   }, [chatId, targetUserId, currentUserId, dispatch, navigate]);
 
-  // Sync conversation details once conversations list arrives if activeConversation is partial
   useEffect(() => {
     if (chatId && chatId !== "inbox" && conversations.length > 0) {
       const existing = conversations.find((c) => c._id === chatId);
@@ -136,10 +130,8 @@ export function DirectMessagesPage() {
     }
   }, [chatId, conversations, activeConversation, dispatch]);
 
-  // Join room and load messages when active conversation changes (Real-time Socket stream)
   useEffect(() => {
     if (activeConversation?._id) {
-      joinConversation(activeConversation._id);
       dispatch(fetchMessagesAsync(activeConversation._id));
       dispatch(markSeenAsync(activeConversation._id));
 
@@ -147,14 +139,9 @@ export function DirectMessagesPage() {
       if (recipientId) {
         sendMarkSeen({ conversationId: activeConversation._id, recipientId });
       }
-
-      return () => {
-        leaveConversation(activeConversation._id);
-      };
     }
-  }, [dispatch, activeConversation?._id, activeParticipant?._id, joinConversation, leaveConversation, sendMarkSeen]);
+  }, [dispatch, activeConversation?._id, activeParticipant?._id, sendMarkSeen]);
 
-  // Automatically mark incoming messages as seen in real-time when chat is open and active
   useEffect(() => {
     if (!activeConversation?._id || messages.length === 0) return;
 
@@ -164,7 +151,6 @@ export function DirectMessagesPage() {
     const senderId = (lastMsg.sender?._id || lastMsg.sender)?.toString();
     const myId = currentUserId?.toString();
 
-    // If the latest message is from the conversation partner and not yet marked seen
     if (senderId && senderId !== myId && !lastMsg.seen) {
       dispatch(markSeenAsync(activeConversation._id));
       const recipientId =
@@ -199,7 +185,6 @@ export function DirectMessagesPage() {
     }
   }, []);
 
-  // Smart scroll: scroll down on opening new chat or when user is already at the bottom
   useEffect(() => {
     if (!activeConversation?._id) {
       prevChatIdRef.current = null;
@@ -221,7 +206,6 @@ export function DirectMessagesPage() {
     prevMessagesLengthRef.current = messages.length;
   }, [messages, activeConversation?._id, scrollToBottom]);
 
-  // File selection
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -236,7 +220,6 @@ export function DirectMessagesPage() {
     setFilePreview(null);
   };
 
-  // Handle text input with live typing indicator
   const handleInputChange = (e) => {
     const text = e.target.value;
     setMessageText(text);
@@ -260,7 +243,6 @@ export function DirectMessagesPage() {
     }
   };
 
-  // Send message
   const handleSendMessage = async (textToSend = null) => {
     const textContent = textToSend !== null ? textToSend : messageText.trim();
     if ((!textContent && !selectedFile) || sendingMessage) return;
@@ -303,7 +285,6 @@ export function DirectMessagesPage() {
     }
   };
 
-  // Send heart reaction message (like official Instagram Direct)
   const handleSendHeart = () => {
     handleSendMessage("❤️");
   };
@@ -319,7 +300,6 @@ export function DirectMessagesPage() {
     }
   };
 
-  // Filter conversations
   const filteredConversations = conversations.filter((conv) => {
     const name = conv.participant?.name || "";
     const uname = conv.participant?.username || "";
@@ -329,7 +309,6 @@ export function DirectMessagesPage() {
     );
   });
 
-  // Check if active participant has active stories
   const activeStoryGroupItem = feedStories.find(
     (g) =>
       (g.user?._id || g.user?.id)?.toString() ===
@@ -343,18 +322,13 @@ export function DirectMessagesPage() {
 
   return (
     <div className="w-full h-[100dvh] max-h-[100dvh] bg-white flex overflow-hidden select-none">
-      {/* ========================================================
-          LEFT COLUMN: Conversations Sidebar (Instagram Direct Inbox)
-         ======================================================== */}
       <div
         className={`w-full md:w-[350px] lg:w-[390px] border-r border-gray-200 flex flex-col bg-white flex-shrink-0 h-[100dvh] max-h-[100dvh] ${
           activeConversation ? "hidden md:flex" : "flex"
         }`}
       >
-        {/* Left Header */}
         <div className="flex items-center justify-between px-4 pt-4 pb-3">
           <div className="flex items-center space-x-2 min-w-0">
-            {/* Mobile Back Button to Home */}
             <button
               type="button"
               onClick={() => navigate("/")}
@@ -384,9 +358,7 @@ export function DirectMessagesPage() {
           </button>
         </div>
 
-        {/* Notes Row (Instagram Direct Notes Bar) */}
         <div className="px-5 py-3 border-b border-gray-100 flex items-center space-x-4 overflow-x-auto scrollbar-none">
-          {/* Current user note */}
           <div className="flex flex-col items-center flex-shrink-0 cursor-pointer group">
             <div className="relative mb-1">
               <div className="w-14 h-14 rounded-full overflow-hidden border border-gray-200">
@@ -407,7 +379,6 @@ export function DirectMessagesPage() {
             </span>
           </div>
 
-          {/* Friends notes preview */}
           {feedStories.slice(0, 4).map((storyGroup) => {
             const u = storyGroup.user;
             const uname = u?.username || "friend";
@@ -436,12 +407,10 @@ export function DirectMessagesPage() {
           })}
         </div>
 
-        {/* Messages Header Label */}
         <div className="flex items-center justify-between px-5 pt-3 pb-1 text-xs font-semibold text-gray-900">
           <span>Messages</span>
         </div>
 
-        {/* Search Conversations Input */}
         <div className="px-4 py-2">
           <div className="flex items-center bg-[#EFEFEF] rounded-xl px-3.5 py-2 text-gray-500 focus-within:ring-1 focus-within:ring-gray-300 transition">
             <IoSearchOutline className="text-base mr-2 flex-shrink-0 text-gray-400" />
@@ -465,7 +434,6 @@ export function DirectMessagesPage() {
           </div>
         </div>
 
-        {/* Conversations Feed */}
         <div className="flex-1 overflow-y-auto divide-y divide-gray-50 scrollbar-none">
           {loadingConversations && conversations.length === 0 ? (
             <div className="p-8 text-center text-xs text-gray-400">
@@ -488,7 +456,6 @@ export function DirectMessagesPage() {
                 typingUsers[conv._id]?.senderId?.toString() ===
                 (participant?._id || participant?.id)?.toString();
 
-              // Check if participant has active stories
               const partStoryGroup = feedStories.find(
                 (g) =>
                   (g.user?._id || g.user?.id)?.toString() ===
@@ -513,7 +480,6 @@ export function DirectMessagesPage() {
                   }`}
                 >
                   <div className="flex items-center space-x-3.5 min-w-0 flex-1">
-                    {/* Participant Avatar with Online Green Dot */}
                     <div className="relative flex-shrink-0">
                       {hasStory ? (
                         <div
@@ -543,7 +509,6 @@ export function DirectMessagesPage() {
                         </div>
                       )}
 
-                      {/* Online Status Green Dot */}
                       {isPartnerOnline && (
                         <span
                           className="absolute bottom-0.5 right-0.5 w-3.5 h-3.5 bg-[#10B981] border-2 border-white rounded-full shadow-xs ring-1 ring-black/5"
@@ -552,7 +517,6 @@ export function DirectMessagesPage() {
                       )}
                     </div>
 
-                    {/* Participant Info & Last Message / Typing */}
                     <div className="flex flex-col min-w-0 flex-1 leading-snug">
                       <span
                         className={`text-sm truncate ${
@@ -588,7 +552,6 @@ export function DirectMessagesPage() {
                     </div>
                   </div>
 
-                  {/* Unread blue dot */}
                   {hasUnread && (
                     <div className="w-2.5 h-2.5 rounded-full bg-[#0095F6] ml-2 flex-shrink-0" />
                   )}
@@ -603,21 +566,15 @@ export function DirectMessagesPage() {
         </div>
       </div>
 
-      {/* ========================================================
-          RIGHT COLUMN: Active Chat Feed or Instagram Empty State
-         ======================================================== */}
       <div
         className={`flex-1 flex flex-col bg-white overflow-hidden h-[100dvh] max-h-[100dvh] ${
           activeConversation ? "flex" : "hidden md:flex"
         }`}
       >
         {activeConversation ? (
-          /* Active Chat View */
           <div className="flex-1 flex flex-col h-full overflow-hidden">
-            {/* Top Bar Header */}
             <div className="flex items-center justify-between px-3 sm:px-5 py-2.5 sm:py-3.5 border-b border-gray-200 bg-white flex-shrink-0 z-20">
               <div className="flex items-center space-x-2 sm:space-x-3.5 min-w-0">
-                {/* Mobile Back Button */}
                 <button
                   type="button"
                   onClick={() => {
@@ -630,7 +587,6 @@ export function DirectMessagesPage() {
                   <IoChevronBack className="text-2xl" />
                 </button>
 
-                {/* Recipient Avatar */}
                 {activeParticipantHasStory ? (
                   <div
                     onClick={() => setActiveStoryGroup(activeStoryGroupItem)}
@@ -660,7 +616,6 @@ export function DirectMessagesPage() {
                   </Link>
                 )}
 
-                {/* Recipient Name & Active / Typing Status */}
                 <Link
                   to={`/profile/${activeParticipant?._id || ""}`}
                   className="flex flex-col min-w-0 py-0.5 justify-center"
@@ -688,7 +643,6 @@ export function DirectMessagesPage() {
                 </Link>
               </div>
 
-              {/* Header Right Action Icons */}
               <div className="flex items-center space-x-3 text-gray-800">
                 <button
                   type="button"
@@ -719,7 +673,6 @@ export function DirectMessagesPage() {
               </div>
             </div>
 
-            {/* Messages Feed Stream Component */}
             <ChatMessagesList
               messages={messages}
               currentUserId={currentUserId}
@@ -734,7 +687,6 @@ export function DirectMessagesPage() {
               handleScroll={handleScroll}
             />
 
-            {/* Message Input Bar Component */}
             <ChatInputBar
               messageText={messageText}
               setMessageText={setMessageText}
@@ -753,7 +705,6 @@ export function DirectMessagesPage() {
             />
           </div>
         ) : (
-          /* Empty State: No Chat Selected (Matching Official Instagram Direct) */
           <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-white">
             <div className="w-24 h-24 rounded-full border-2 border-gray-900 flex items-center justify-center mb-4">
               <IoPaperPlaneOutline className="text-5xl text-gray-900 translate-x-1 -translate-y-0.5" />
@@ -773,7 +724,6 @@ export function DirectMessagesPage() {
         )}
       </div>
 
-      {/* New Chat Modal */}
       {showNewChatModal && (
         <NewChatModal
           onClose={() => setShowNewChatModal(false)}
@@ -795,7 +745,6 @@ export function DirectMessagesPage() {
         />
       )}
 
-      {/* Story Viewer Modal */}
       {activeStoryGroup && (
         <StoryViewerModal
           storyGroups={[activeStoryGroup]}

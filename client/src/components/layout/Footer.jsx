@@ -161,7 +161,6 @@ export function Footer() {
                     {tab.active ? tab.filledIcon : tab.outlineIcon}
                   </button>
 
-                  {/* Mobile Create Popup Menu directly above Create tab */}
                   {isCreate && showCreateMenu && (
                     <div
                       className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 w-48 bg-white/95 backdrop-blur-xl border border-gray-200/80 rounded-2xl shadow-dropdown p-1.5 z-50 animate-in fade-in zoom-in-95 duration-150 select-none"
@@ -224,13 +223,11 @@ export function Footer() {
         </div>
       </nav>
 
-      {/* Create New Post Modal */}
       <CreatePostModal
         isOpen={showCreateModal}
         onClose={() => setShowCreateModal(false)}
       />
 
-      {/* Create Story Modal */}
       <CreateStoryModal
         isOpen={showCreateStoryModal}
         onClose={() => setShowCreateStoryModal(false)}

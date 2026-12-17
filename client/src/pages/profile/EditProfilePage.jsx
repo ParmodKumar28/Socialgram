@@ -201,7 +201,6 @@ export function EditProfilePage() {
   return (
     <div className="min-h-screen py-4 sm:py-6 px-3 sm:px-4 pb-20 md:pb-8">
       <div className="max-w-2xl mx-auto">
-        {/* Header */}
         <div className="bg-white rounded-2xl shadow-xs border border-gray-200/80 p-3.5 sm:p-4 mb-4 sm:mb-6 flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <Link to={userId ? `/profile/${userId}` : "/"}>
@@ -217,7 +216,6 @@ export function EditProfilePage() {
           </div>
         </div>
 
-        {/* Profile Picture Section */}
         <motion.div
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
@@ -297,7 +295,6 @@ export function EditProfilePage() {
               </div>
             )}
 
-            {/* Avatar Selector Gallery */}
             <div className="w-full mt-5 pt-4 border-t border-gray-100">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
                 <span className="text-xs font-bold text-gray-700 uppercase tracking-wider flex items-center space-x-1.5">
@@ -377,7 +374,6 @@ export function EditProfilePage() {
           </div>
         </motion.div>
 
-        {/* Form Sections */}
         <div className="bg-white rounded-2xl shadow-xs border border-gray-200/80 overflow-hidden mb-6">
           <div className="flex border-b border-gray-100 bg-gray-50/50">
             <button

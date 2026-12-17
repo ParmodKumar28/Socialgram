@@ -373,12 +373,10 @@ export function PostDetailsModal({ post: initialPost, isOpen = true, onClose }) 
         <IoClose />
       </button>
 
-      {/* Main Card Modal Container */}
       <div
         className="relative z-10 w-full max-w-5xl h-[92vh] max-h-[850px] bg-white rounded-xl md:rounded-2xl overflow-hidden shadow-2xl flex flex-col md:flex-row border border-gray-200 animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Mobile Header */}
         <div className="flex md:hidden items-center justify-between p-3 border-b border-gray-100 bg-white flex-shrink-0">
           <div className="flex items-center space-x-3">
             <Link
@@ -412,7 +410,6 @@ export function PostDetailsModal({ post: initialPost, isOpen = true, onClose }) 
           </button>
         </div>
 
-        {/* Left Side: Media */}
         <PostMedia
           media={currentPostData?.media}
           mediaType={currentPostData?.mediaType}
@@ -426,9 +423,7 @@ export function PostDetailsModal({ post: initialPost, isOpen = true, onClose }) 
           className="w-full md:w-3/5 bg-black flex items-center justify-center relative overflow-hidden flex-shrink-0 min-h-[300px] max-h-[50vh] md:max-h-none md:h-full select-none cursor-pointer"
         />
 
-        {/* Right Side: Header, Comments, Actions, Input */}
         <div className="w-full md:w-2/5 flex flex-col justify-between bg-white flex-1 min-h-0 overflow-hidden">
-          {/* Desktop Post Header */}
           <div className="hidden md:flex items-center justify-between p-4 border-b border-gray-100 flex-shrink-0">
             <div className="flex items-center space-x-3">
               <Link
@@ -464,7 +459,6 @@ export function PostDetailsModal({ post: initialPost, isOpen = true, onClose }) 
             </div>
           </div>
 
-          {/* Scrollable Caption & Comments Area */}
           <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3 text-xs sm:text-sm text-gray-900 scrollbar-none min-h-0">
             {isEditing ? (
               <PostEditForm
@@ -523,7 +517,6 @@ export function PostDetailsModal({ post: initialPost, isOpen = true, onClose }) 
               )
             )}
 
-            {/* Comments List */}
             <CommentList
               comments={comments}
               commentsLoading={commentsLoading}
@@ -532,7 +525,6 @@ export function PostDetailsModal({ post: initialPost, isOpen = true, onClose }) 
             />
           </div>
 
-          {/* Bottom Actions & Input */}
           <div className="border-t border-gray-100">
             <PostActions
               isLiked={isLiked}
@@ -567,7 +559,6 @@ export function PostDetailsModal({ post: initialPost, isOpen = true, onClose }) 
               </div>
             )}
 
-            {/* Comment Input */}
             <div className="px-4 py-2 border-t border-gray-100">
               <PostCommentInput
                 commentText={commentText}

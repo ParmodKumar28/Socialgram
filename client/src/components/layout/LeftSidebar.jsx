@@ -49,7 +49,6 @@ export function LeftSidebar() {
     dispatch(getFollowRequestsAsync());
   }, [dispatch]);
 
-  // Close popup menus when clicking outside
   useEffect(() => {
     const handleGlobalClick = () => {
       setShowCreateMenu(false);
@@ -185,7 +184,6 @@ export function LeftSidebar() {
           isHovered ? "w-[260px]" : "w-[84px]"
         }`}
       >
-        {/* Top Logo */}
         <div className="h-16 flex items-center px-2 flex-shrink-0">
           <Link to="/" onClick={handleLogoClick} className="flex items-center">
             {isHovered ? (
@@ -214,7 +212,6 @@ export function LeftSidebar() {
           </Link>
         </div>
 
-        {/* Vertically Centered Navigation Links */}
         <nav className="flex-1 flex flex-col justify-center space-y-2 relative my-auto">
           {navItems.map((item) => {
             const isCreate = item.label === "Create";
@@ -246,7 +243,6 @@ export function LeftSidebar() {
                     )}
                   </button>
 
-                  {/* Create Options Popup Menu anchored directly beside Create button */}
                   {isCreate && showCreateMenu && (
                     <div
                       className="absolute left-full ml-3 top-1/2 -translate-y-1/2 w-52 bg-white border border-gray-200 rounded-2xl shadow-dropdown p-1.5 z-50 animate-in fade-in zoom-in-95 duration-150 select-none"
@@ -324,9 +320,7 @@ export function LeftSidebar() {
           })}
         </nav>
 
-        {/* Bottom Section: More */}
         <div className="relative flex flex-col space-y-2 w-full">
-          {/* More Popup Menu */}
           {showMoreMenu && (
             <div
               className="absolute bottom-16 left-1 w-60 bg-white border border-gray-200 rounded-2xl shadow-dropdown py-2 z-50 animate-in fade-in zoom-in-95 duration-150"
@@ -349,7 +343,6 @@ export function LeftSidebar() {
             </div>
           )}
 
-          {/* More Button */}
           <button
             onClick={(e) => {
               e.stopPropagation();
@@ -372,19 +365,16 @@ export function LeftSidebar() {
         </div>
       </aside>
 
-      {/* Notifications Drawer */}
       <NotificationsDrawer
         isOpen={showNotifications}
         onClose={() => setShowNotifications(false)}
       />
 
-      {/* Create New Post Modal */}
       <CreatePostModal
         isOpen={showCreateModal}
         onClose={() => setShowCreateModal(false)}
       />
 
-      {/* Create Story Modal */}
       <CreateStoryModal
         isOpen={showCreateStoryModal}
         onClose={() => setShowCreateStoryModal(false)}

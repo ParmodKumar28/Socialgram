@@ -1,4 +1,3 @@
-// Curated, stylish avatar pools with strictly categorized gender traits and full hairstyles (DiceBear Avataaars)
 export const MALE_AVATARS = [
   "https://api.dicebear.com/9.x/avataaars/svg?seed=Mason&top=shortFlat&facialHairProbability=0",
   "https://api.dicebear.com/9.x/avataaars/svg?seed=Leo&top=shortRound&facialHair=beardLight&facialHairProbability=100",
@@ -56,11 +55,10 @@ export const NEUTRAL_AVATARS = [
 
 export const ALL_AVATARS = [...MALE_AVATARS, ...FEMALE_AVATARS, ...NEUTRAL_AVATARS];
 
-export const normalizeGender = (gender) => {
+const normalizeGender = (gender) => {
   if (!gender || typeof gender !== "string") return "neutral";
   const g = gender.trim().toLowerCase();
 
-  // Female variations
   if (
     g === "female" ||
     g === "f" ||
@@ -73,7 +71,6 @@ export const normalizeGender = (gender) => {
     return "female";
   }
 
-  // Male variations
   if (
     g === "male" ||
     g === "m" ||
@@ -112,8 +109,3 @@ export const getDefaultAvatar = (gender, username = "instagram") => {
   }
   return NEUTRAL_AVATARS[hash % NEUTRAL_AVATARS.length];
 };
-
-export const DEFAULT_PROFILE_PIC = MALE_AVATARS[0];
-export const DEFAULT_MALE_AVATAR = MALE_AVATARS[0];
-export const DEFAULT_FEMALE_AVATAR = FEMALE_AVATARS[0];
-

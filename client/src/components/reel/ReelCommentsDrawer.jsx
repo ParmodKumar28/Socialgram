@@ -27,12 +27,9 @@ export function ReelCommentsDrawer({
 
   return (
     <div className="absolute inset-0 z-40 bg-black/50 backdrop-blur-xs flex flex-col justify-end animate-in slide-in-from-bottom duration-200">
-      {/* Backdrop tap to close */}
       <div className="flex-1" onClick={onClose} />
 
-      {/* White Theme Drawer Container */}
       <div className="bg-white border-t border-gray-200 rounded-t-3xl h-[75%] min-h-[440px] max-h-[85%] flex flex-col shadow-2xl relative">
-        {/* Header */}
         <div className="p-3.5 border-b border-gray-100 flex items-center justify-between bg-white rounded-t-3xl">
           <div className="w-6" />
           <span className="text-gray-900 text-xs font-bold tracking-wide">
@@ -48,7 +45,6 @@ export function ReelCommentsDrawer({
           </button>
         </div>
 
-        {/* Replying Banner */}
         {replyingTo && (
           <div className="bg-gray-50 px-4 py-1.5 flex items-center justify-between text-xs text-gray-700 border-b border-gray-100">
             <span>Replying to @{replyingTo.username}</span>
@@ -62,7 +58,6 @@ export function ReelCommentsDrawer({
           </div>
         )}
 
-        {/* Comments List (White Theme) */}
         <div className="flex-1 overflow-y-auto p-3.5 space-y-3 scrollbar-none bg-white">
           {commentsLoading ? (
             <div className="py-16 text-center text-gray-400 text-xs">
@@ -82,7 +77,6 @@ export function ReelCommentsDrawer({
           )}
         </div>
 
-        {/* Comment Input (White Theme) */}
         <form
           onSubmit={onAddComment}
           className="relative p-3 border-t border-gray-100 flex items-center space-x-2 bg-white pb-safe"
@@ -128,7 +122,6 @@ export function ReelCommentsDrawer({
             </button>
           )}
 
-          {/* Emoji Picker Drawer */}
           <EmojiDrawer
             isOpen={showEmoji}
             onClose={() => setShowEmoji(false)}

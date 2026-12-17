@@ -214,4 +214,3 @@ export function OptionsList({ isAuthor, post, onDelete, onEdit, onClose }) {
 }
 
 export default OptionsList;
-

@@ -18,7 +18,6 @@ export function ForgotPasswordPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col justify-between items-center py-6 px-4">
-      {/* Top Brand Nav */}
       <nav className="w-full max-w-4xl flex items-center justify-between border-b border-gray-200 pb-4 mb-8">
         <Link
           to="/"
@@ -29,9 +28,7 @@ export function ForgotPasswordPage() {
         </Link>
       </nav>
 
-      {/* Main Container */}
       <div className="w-full max-w-sm bg-white border border-gray-300 rounded-xl shadow-sm flex flex-col items-center p-8">
-        {/* Lock Icon */}
         <div className="border-2 border-gray-800 rounded-full p-4 mb-4">
           <CiLock className="text-5xl text-gray-800" />
         </div>
@@ -75,7 +72,6 @@ export function ForgotPasswordPage() {
           Create new account
         </Link>
 
-        {/* Back to Login */}
         <div className="w-full mt-8 pt-4 border-t border-gray-100 flex justify-center items-center">
           <Link
             to="/login"

@@ -1,7 +1,6 @@
 import { IoTrashOutline } from "react-icons/io5";
 import { formatTimeAgo } from "../../utils";
 
-// Helper to check if message contains only emojis
 function isEmojiOnly(text) {
   if (!text || typeof text !== "string") return false;
   const trimmed = text.trim();
@@ -13,7 +12,6 @@ function isEmojiOnly(text) {
   return nonEmoji.length === 0;
 }
 
-// Helper to render message text with clickable URLs
 function renderMessageContent(text, isMine) {
   if (!text) return null;
 
@@ -64,7 +62,6 @@ export function ChatMessageItem({
           isMine ? "flex-row-reverse space-x-reverse" : "flex-row"
         }`}
       >
-        {/* MEDIA MESSAGE: Clean rounded media without enclosing bubble */}
         {hasMedia ? (
           <div className="flex flex-col space-y-1.5">
             <div className="rounded-2xl overflow-hidden max-h-80 shadow-xs border border-black/5 bg-gray-50">
@@ -85,7 +82,6 @@ export function ChatMessageItem({
               )}
             </div>
 
-            {/* Optional caption if media has text */}
             {msg.text && (
               <div
                 className={`px-4 py-2.5 text-sm leading-relaxed break-words shadow-2xs ${
@@ -99,14 +95,12 @@ export function ChatMessageItem({
             )}
           </div>
         ) : emojiOnly ? (
-          /* EMOJI-ONLY MESSAGE: Floating large emojis with zero bubble background */
           <div className="py-1 px-1 select-none">
             <span className="text-4xl sm:text-5xl leading-none inline-block">
               {msg.text}
             </span>
           </div>
         ) : (
-          /* REGULAR TEXT MESSAGE: Standard Instagram message bubble */
           <div
             className={`px-4 py-2.5 text-sm leading-relaxed break-words shadow-2xs ${
               isMine
@@ -120,7 +114,6 @@ export function ChatMessageItem({
           </div>
         )}
 
-        {/* Hover Delete Action (for sender only) */}
         {isMine && onDeleteMessage && (
           <button
             type="button"
@@ -134,7 +127,6 @@ export function ChatMessageItem({
         )}
       </div>
 
-      {/* Timestamp & Read Receipt */}
       <div
         className={`text-[10px] text-gray-400 mt-1 flex items-center space-x-1 ${
           isMine ? "pr-1" : "pl-1"
