@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import useDoubleTap from "../../hooks/useDoubleTap";
 import { IoVolumeMute, IoVolumeHigh, IoPlay, IoPause } from "react-icons/io5";
 
 export function InstagramVideoPlayer({
@@ -10,7 +11,6 @@ export function InstagramVideoPlayer({
   const [isPlaying, setIsPlaying] = useState(true);
   const [isMuted, setIsMuted] = useState(true);
   const [showPlayStateBadge, setShowPlayStateBadge] = useState(false);
-  const [clickTimeout, setClickTimeout] = useState(null);
 
   // Autoplay on view entry, pause when out of view
   useEffect(() => {
@@ -47,28 +47,11 @@ export function InstagramVideoPlayer({
     setTimeout(() => setShowPlayStateBadge(false), 700);
   };
 
-  const handleVideoClick = () => {
-    if (clickTimeout) {
-      clearTimeout(clickTimeout);
-      setClickTimeout(null);
-      if (onDoubleTap) onDoubleTap();
-    } else {
-      const timeout = setTimeout(() => {
-        togglePlay();
-        setClickTimeout(null);
-      }, 280);
-      setClickTimeout(timeout);
-    }
-  };
-
-  const handleDoubleClick = (e) => {
-    e.stopPropagation();
-    if (clickTimeout) {
-      clearTimeout(clickTimeout);
-      setClickTimeout(null);
-    }
-    if (onDoubleTap) onDoubleTap();
-  };
+  const handleVideoClick = useDoubleTap({
+    onSingleTap: togglePlay,
+    onDoubleTap,
+    delay: 280,
+  });
 
   const toggleMute = (e) => {
     e.stopPropagation();
@@ -83,7 +66,6 @@ export function InstagramVideoPlayer({
     <div
       className="relative w-full h-full flex items-center justify-center bg-black cursor-pointer select-none overflow-hidden"
       onClick={handleVideoClick}
-      onDoubleClick={handleDoubleClick}
     >
       <video
         ref={videoRef}
@@ -93,7 +75,6 @@ export function InstagramVideoPlayer({
         playsInline
         muted={isMuted}
         autoPlay
-        onDoubleClick={handleDoubleClick}
         preload="metadata"
       />
 

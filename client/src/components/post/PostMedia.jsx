@@ -2,6 +2,8 @@ import { Link } from "react-router-dom";
 import { IoPersonCircle } from "react-icons/io5";
 import { FaHeart } from "react-icons/fa";
 import InstagramVideoPlayer from "./InstagramVideoPlayer";
+import useDoubleTap from "../../hooks/useDoubleTap";
+import usePinchZoom from "../../hooks/usePinchZoom";
 import { isVideoMedia } from "../../utils";
 
 export function PostMedia({
@@ -17,13 +19,20 @@ export function PostMedia({
   className = "relative aspect-square w-full bg-black overflow-hidden flex items-center justify-center cursor-pointer select-none",
 }) {
   const isVideo = isVideoMedia(media, mediaType);
+  const handleTap = useDoubleTap({ onSingleTap: onTap, onDoubleTap });
+  const [zoomContainerRef, zoomTargetRef] = usePinchZoom();
 
   return (
     <div
+      ref={zoomContainerRef}
       className={className}
-      onClick={onTap}
-      onDoubleClick={onDoubleTap}
+      style={{ touchAction: "pan-y" }}
+      onClick={handleTap}
     >
+      <div
+        ref={zoomTargetRef}
+        className="w-full h-full flex items-center justify-center will-change-transform"
+      >
       {isVideo ? (
         <InstagramVideoPlayer
           src={media}
@@ -38,6 +47,7 @@ export function PostMedia({
           alt="Post media"
         />
       )}
+      </div>
 
       {showHeart && (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-30">

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import { IoEllipsisHorizontal } from "react-icons/io5";
@@ -34,7 +34,6 @@ export function PostCard({ post }) {
   const [showOptions, setShowOptions] = useState(false);
   const [showTags, setShowTags] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
-  const lastTapRef = useRef(0);
 
   const dispatch = useDispatch();
   const { userId: currentUserId } = useSelector(usersSelector);
@@ -65,17 +64,6 @@ export function PostCard({ post }) {
   const handleAddComment = () => {
     if (comments.commentText.trim()) setShowComments(true);
     comments.submit();
-  };
-
-  const handleImageTap = () => {
-    const now = Date.now();
-    const DOUBLE_TAP_DELAY = 300;
-    if (now - lastTapRef.current < DOUBLE_TAP_DELAY) {
-      likes.likeWithHeart();
-      lastTapRef.current = 0;
-    } else {
-      lastTapRef.current = now;
-    }
   };
 
   const handleDeletePost = async () => {
@@ -177,7 +165,6 @@ export function PostCard({ post }) {
         showHeart={likes.showHeart}
         showTags={showTags}
         setShowTags={setShowTags}
-        onTap={handleImageTap}
         onDoubleTap={likes.likeWithHeart}
       />
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { likeService } from "../services";
 import { usersSelector } from "../redux/slices/usersSlice";
@@ -42,10 +42,22 @@ export function usePostLikes(postId, initialLikes) {
   };
 
   // Double tap only ever likes, never unlikes
+  const heartTimerRef = useRef(null);
+  const likingRef = useRef(false);
+  useEffect(() => () => clearTimeout(heartTimerRef.current), []);
+
   const likeWithHeart = () => {
-    setShowHeart(true);
-    setTimeout(() => setShowHeart(false), 800);
-    if (!isLiked) toggleLike();
+    // Restart the heart animation on every double tap
+    setShowHeart(false);
+    requestAnimationFrame(() => setShowHeart(true));
+    clearTimeout(heartTimerRef.current);
+    heartTimerRef.current = setTimeout(() => setShowHeart(false), 800);
+
+    if (isLiked || likingRef.current) return;
+    likingRef.current = true;
+    toggleLike().finally(() => {
+      likingRef.current = false;
+    });
   };
 
   return { likes, isLiked, toggleLike, likeWithHeart, showHeart, fetchLikes };
