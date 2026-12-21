@@ -51,7 +51,7 @@ export function PostCommentInput({
               onSubmit();
             }
           }}
-          className="flex-1 text-xs text-gray-900 placeholder-gray-400 bg-transparent focus:outline-none py-1 mr-2"
+          className="flex-1 text-base md:text-xs text-gray-900 placeholder-gray-400 bg-transparent focus:outline-none py-2 md:py-1 mr-2 min-w-0"
         />
 
         <div className="flex items-center space-x-2">
@@ -62,7 +62,7 @@ export function PostCommentInput({
               e.stopPropagation();
               setShowEmojiPicker((prev) => !prev);
             }}
-            className={`text-gray-400 hover:text-gray-600 text-sm cursor-pointer p-0.5 transition ${
+            className={`text-gray-500 hover:text-gray-600 text-xl md:text-sm cursor-pointer p-1.5 md:p-0.5 transition ${
               showEmojiPicker ? "text-[#0095F6]" : ""
             }`}
             aria-label="Add emoji"
@@ -75,7 +75,7 @@ export function PostCommentInput({
             <button
               type="button"
               onClick={onSubmit}
-              className="text-[#0095F6] hover:text-[#1877F2] text-xs font-semibold cursor-pointer"
+              className="text-[#0095F6] hover:text-[#1877F2] text-sm md:text-xs font-semibold cursor-pointer px-2 py-1.5 md:p-0"
             >
               Post
             </button>

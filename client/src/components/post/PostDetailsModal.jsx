@@ -178,7 +178,6 @@ export function PostDetailsModal({ post: initialPost, isOpen = true, onClose }) 
           showHeart={likes.showHeart}
           showTags={showTags}
           setShowTags={setShowTags}
-          onTap={likes.likeWithHeart}
           onDoubleTap={likes.likeWithHeart}
           onTagClick={onClose}
           className="w-full md:w-3/5 bg-black flex items-center justify-center relative overflow-hidden flex-shrink-0 min-h-[300px] max-h-[50vh] md:max-h-none md:h-full select-none cursor-pointer"

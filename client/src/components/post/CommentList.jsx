@@ -73,7 +73,7 @@ function SingleCommentItem({
   const replies = Array.isArray(comment.replies) ? comment.replies : [];
 
   return (
-    <div className={`group text-xs ${isReply ? "py-1.5" : "py-2"}`}>
+    <div className={`group text-[13px] md:text-xs ${isReply ? "py-1.5" : "py-2"}`}>
       <div className="flex items-start justify-between space-x-2.5">
         <Link
           to={`/profile/${user._id || ""}`}
@@ -104,7 +104,7 @@ function SingleCommentItem({
           </p>
 
           <div
-            className={`flex items-center space-x-3 text-[11px] mt-1 font-medium ${
+            className={`flex items-center space-x-3 text-xs md:text-[11px] mt-1 font-medium ${
               isDark ? "text-white/60" : "text-gray-500"
             }`}
           >
@@ -119,7 +119,7 @@ function SingleCommentItem({
             <button
               type="button"
               onClick={() => onReply && onReply({ commentId: comment.parentComment || comment._id, username })}
-              className={`font-semibold transition cursor-pointer ${
+              className={`font-semibold transition cursor-pointer py-1.5 px-1 -my-1.5 ${
                 isDark ? "text-white/70 hover:text-white" : "text-gray-500 hover:text-gray-900"
               }`}
             >
@@ -130,7 +130,7 @@ function SingleCommentItem({
               <button
                 type="button"
                 onClick={handleDelete}
-                className="text-red-400 hover:text-red-300 transition opacity-0 group-hover:opacity-100 cursor-pointer"
+                className="text-red-500 hover:text-red-400 py-1.5 px-1 -my-1.5 transition md:opacity-0 md:group-hover:opacity-100 cursor-pointer"
               >
                 Delete
               </button>
@@ -141,15 +141,15 @@ function SingleCommentItem({
         <button
           type="button"
           onClick={handleToggleLike}
-          className={`p-1 focus:outline-none transition flex-shrink-0 mt-0.5 cursor-pointer ${
+          className={`p-2 -m-1 focus:outline-none transition flex-shrink-0 cursor-pointer ${
             isDark ? "text-white/50 hover:text-white" : "text-gray-400 hover:text-gray-600"
           }`}
           aria-label="Like comment"
         >
           {isLiked ? (
-            <IoHeartSharp className="text-[#FF3040] text-sm animate-in zoom-in-50 duration-150" />
+            <IoHeartSharp className="text-[#FF3040] text-lg animate-in zoom-in-50 duration-150" />
           ) : (
-            <IoHeartOutline className="text-sm" />
+            <IoHeartOutline className="text-lg" />
           )}
         </button>
       </div>
@@ -159,7 +159,7 @@ function SingleCommentItem({
           <button
             type="button"
             onClick={() => setShowReplies(!showReplies)}
-            className={`flex items-center space-x-2 text-[11px] font-semibold transition py-0.5 cursor-pointer ${
+            className={`flex items-center space-x-2 text-xs font-semibold transition py-1.5 cursor-pointer ${
               isDark ? "text-white/70 hover:text-white" : "text-gray-500 hover:text-gray-800"
             }`}
           >

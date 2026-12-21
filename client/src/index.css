@@ -22,6 +22,8 @@
 
 html,
 body {
+  touch-action: manipulation; /* no double-tap zoom, keeps normal scrolling */
+  -webkit-text-size-adjust: 100%;
   height: 100%;
   width: 100%;
   background-color: #fafafa;
@@ -29,6 +31,10 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
 
 /* Custom Scrollbar */

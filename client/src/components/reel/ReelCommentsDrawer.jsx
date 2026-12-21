@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { createPortal } from "react-dom";
 import { IoClose } from "react-icons/io5";
 import { BsEmojiSmile } from "react-icons/bs";
 import Avatar from "../common/Avatar";
@@ -25,11 +26,11 @@ export function ReelCommentsDrawer({
 
   if (!isOpen) return null;
 
-  return (
-    <div className="absolute inset-0 z-40 bg-black/50 backdrop-blur-xs flex flex-col justify-end animate-in slide-in-from-bottom duration-200">
+  return createPortal(
+    <div className="fixed inset-0 z-[70] bg-black/50 flex flex-col justify-end animate-in slide-in-from-bottom duration-200">
       <div className="flex-1" onClick={onClose} />
 
-      <div className="bg-white border-t border-gray-200 rounded-t-3xl h-[75%] min-h-[440px] max-h-[85%] flex flex-col shadow-2xl relative">
+      <div className="bg-white border-t border-gray-200 rounded-t-3xl h-[75dvh] max-h-[85dvh] md:h-[75%] md:max-w-[510px] md:mx-auto md:w-full flex flex-col shadow-2xl relative">
         <div className="p-3.5 border-b border-gray-100 flex items-center justify-between bg-white rounded-t-3xl">
           <div className="w-6" />
           <span className="text-gray-900 text-xs font-bold tracking-wide">
@@ -38,10 +39,10 @@ export function ReelCommentsDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-black p-1 cursor-pointer transition active:scale-90"
+            className="text-gray-500 hover:text-black p-2 cursor-pointer transition active:scale-90"
             aria-label="Close comments"
           >
-            <IoClose className="text-xl" />
+            <IoClose className="text-2xl" />
           </button>
         </div>
 
@@ -79,14 +80,14 @@ export function ReelCommentsDrawer({
 
         <form
           onSubmit={onAddComment}
-          className="relative p-3 border-t border-gray-100 flex items-center space-x-2 bg-white pb-safe"
+          className="relative px-3 pt-3 border-t border-gray-100 flex items-center space-x-2 bg-white pb-safe flex-shrink-0"
         >
           <Avatar
             src={signedUser?.profilePic}
             alt={signedUser?.username}
             gender={signedUser?.gender}
             username={signedUser?.username}
-            className="w-7 h-7 rounded-full object-cover flex-shrink-0"
+            className="w-8 h-8 rounded-full object-cover flex-shrink-0"
           />
           <input
             ref={commentInputRef}
@@ -98,7 +99,7 @@ export function ReelCommentsDrawer({
                 ? `Reply to @${replyingTo.username}...`
                 : "Add a comment..."
             }
-            className="flex-1 bg-[#EFEFEF] text-gray-900 placeholder-gray-500 text-xs rounded-full px-3.5 py-2 outline-none border border-transparent focus:border-gray-300 transition"
+            className="flex-1 bg-[#EFEFEF] text-gray-900 placeholder-gray-500 text-base md:text-sm rounded-full px-4 py-2.5 outline-none min-w-0 border border-transparent focus:border-gray-300 transition"
           />
           <button
             type="button"
@@ -107,7 +108,7 @@ export function ReelCommentsDrawer({
               e.stopPropagation();
               setShowEmoji((prev) => !prev);
             }}
-            className="text-gray-500 hover:text-black text-lg p-1 cursor-pointer transition active:scale-90"
+            className="text-gray-500 hover:text-black text-2xl p-2 cursor-pointer transition active:scale-90"
             title="Choose an emoji"
             aria-label="Choose an emoji"
           >
@@ -116,7 +117,7 @@ export function ReelCommentsDrawer({
           {commentText.trim() && (
             <button
               type="submit"
-              className="text-[#0095F6] hover:text-[#1877F2] font-bold text-xs cursor-pointer px-2"
+              className="text-[#0095F6] hover:text-[#1877F2] font-bold text-sm cursor-pointer px-3 py-2"
             >
               Post
             </button>
@@ -136,7 +137,8 @@ export function ReelCommentsDrawer({
           />
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

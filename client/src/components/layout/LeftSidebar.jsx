@@ -221,7 +221,7 @@ export function LeftSidebar() {
                 <div key={item.label} className="relative w-full">
                   <button
                     onClick={item.onClick}
-                    className={`group flex items-center p-3.5 rounded-xl transition-all duration-150 text-black hover:bg-[#F2F2F2] focus:outline-none w-full ${
+                    className={`group flex items-center p-3.5 rounded-xl transition-all duration-150 text-black focus:outline-none w-full ${
                       isHovered ? "justify-start space-x-4" : "justify-center"
                     } ${item.active ? "font-bold" : "font-normal"}`}
                     title={!isHovered ? item.label : undefined}
@@ -295,7 +295,7 @@ export function LeftSidebar() {
                 key={item.label}
                 to={item.to}
                 onClick={item.onLinkClick}
-                className={`group flex items-center p-3.5 rounded-xl transition-all duration-150 text-black hover:bg-[#F2F2F2] ${
+                className={`group flex items-center p-3.5 rounded-xl transition-all duration-150 text-black ${
                   isHovered ? "justify-start space-x-4" : "justify-center"
                 } ${item.active ? "font-bold" : "font-normal"}`}
                 title={!isHovered ? item.label : undefined}
@@ -348,7 +348,7 @@ export function LeftSidebar() {
               e.stopPropagation();
               setShowMoreMenu(!showMoreMenu);
             }}
-            className={`group flex items-center p-3.5 rounded-xl text-black hover:bg-[#F2F2F2] transition duration-150 focus:outline-none w-full ${
+            className={`group flex items-center p-3.5 rounded-xl text-black transition duration-150 focus:outline-none w-full ${
               isHovered ? "justify-start space-x-4" : "justify-center"
             }`}
             title={!isHovered ? "More" : undefined}
